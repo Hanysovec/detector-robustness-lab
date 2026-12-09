@@ -6,7 +6,7 @@ Each entry records what was decided, why, and what would change it. New entries 
 
 ## D-001: Detector access goes through a Protocol
 
-**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/detector-adapter`.
+**Date:** 2026-12-09. **Status:** accepted, implemented.
 
 The core talks to detectors only through a `typing.Protocol`. Adapters live in `detector_robustness_lab.adapters` and are the only modules allowed to import torch, torchvision or ultralytics. Ruff rule `TID251` enforces this.
 
@@ -16,9 +16,17 @@ Adapters receive RGB `uint8` images at original resolution and return boxes in o
 
 ## D-002: Ultralytics is an optional extra
 
-**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/detector-adapter`.
+**Date:** 2026-12-09. **Status:** accepted, implemented.
 
 Ultralytics is licensed under AGPL-3.0. It will be available only through `pip install .[ultralytics]` and is never imported by the core. A torchvision adapter keeps the project usable without it.
+
+The adapter changes three Ultralytics defaults:
+
+- **Telemetry is off.** The library sends usage statistics to Google Analytics on every prediction unless disabled. The adapter disables this for its own process only.
+- **Automatic package installation is off**, unless `YOLO_AUTOINSTALL` is set.
+- **The confidence threshold is 0.001**, the Ultralytics validation default. The prediction default of 0.25 would lower mAP.
+
+Loading a custom `.pt` file can execute code stored in it, so only trusted files should be used.
 
 Keeping it optional does not remove the AGPL obligations for someone who installs the extra and distributes or hosts the combination. See D-008.
 
@@ -105,3 +113,19 @@ No official SHA-256 checksums were found for COCO. The pinned values were comput
 - **Two checks:** the archive is verified before extraction and the extracted content after it. The second check also validates data that is already present.
 - **Existing data is never overwritten.** A mismatch is reported and the user decides.
 - **Interrupted downloads start again.** Resuming was left out to keep the code small.
+
+## D-011: Images are evaluated one at a time
+
+**Date:** 2026-12-10. **Status:** accepted, to be applied by the evaluation runner.
+
+Detectors pad images in a batch to a common size, and this changes their output. Comparing batches of 4 with single images on 40 val2017 images, the number of detections was the same in only 13 cases for `fasterrcnn_mobilenet_v3_large_fpn` and 7 for `yolo26n`. The fixed-size `ssdlite320_mobilenet_v3_large` matched in all 40.
+
+Batch size 1 keeps results independent of image order. The adapter interface still accepts several images.
+
+## D-012: Published mAP comes from the model provider
+
+**Date:** 2026-12-10. **Status:** accepted, implemented.
+
+- **torchvision:** read from the metadata of the weights.
+- **Ultralytics:** a table in the adapter, copied from the Ultralytics README on 2026-12-09. It uses the values for regular NMS, because that is what YOLO26 runs by default. The README lists slightly lower values for the end-to-end mode.
+- **Other weights:** no published value, so no comparison is made.

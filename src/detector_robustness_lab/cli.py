@@ -55,7 +55,7 @@ def download_data(data_dir: DataDir = Path("data")) -> None:
 
 @app.command(help="Create a reproducible subset of COCO val2017 image IDs.")
 def make_subset(
-    size: Annotated[int, typer.Option(min=1, help="Number of images.")] = 300,
+    size: Annotated[int, typer.Option(min=1, help="Number of images.")] = 1000,
     seed: Annotated[int, typer.Option(help="Seed of the selection.")] = 0,
     data_dir: DataDir = Path("data"),
     output: Annotated[

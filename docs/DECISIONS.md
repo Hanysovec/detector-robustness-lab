@@ -1,0 +1,96 @@
+# Design decisions
+
+Author: Jan Solar
+
+Each entry records what was decided, why, and what would change it. New entries go at the end.
+
+## D-001: Detector access goes through a Protocol
+
+**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/detector-adapter`.
+
+The core talks to detectors only through a `typing.Protocol`. Adapters live in `detector_robustness_lab.adapters` and are the only modules allowed to import torch, torchvision or ultralytics. Ruff rule `TID251` enforces this.
+
+A Protocol was preferred over an abstract base class so that a third-party adapter does not have to inherit from this package.
+
+Adapters receive RGB `uint8` images at original resolution and return boxes in original pixel coordinates with original COCO category IDs. Resizing and normalization belong to the adapter, so every detector sees the same corruption.
+
+## D-002: Ultralytics is an optional extra
+
+**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/detector-adapter`.
+
+Ultralytics is licensed under AGPL-3.0. It will be available only through `pip install .[ultralytics]` and is never imported by the core. A torchvision adapter keeps the project usable without it.
+
+Keeping it optional does not remove the AGPL obligations for someone who installs the extra and distributes or hosts the combination. See D-008.
+
+## D-003: Corruptions are implemented in this project
+
+**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/corruptions`.
+
+- `imagecorruptions` had its last PyPI release in December 2020, has an open `TypeError` report (issue 30) and draws noise from the global `np.random` state.
+- `albumentations` is archived, and its successor AlbumentationsX is AGPL-3.0.
+
+Severity parameters will follow ImageNet-C (Hendrycks and Dietterich, 2019) with attribution. They are fixed in advance and are not tuned on val2017.
+
+Each noise seed is derived from the global seed, image ID, corruption name and severity, so results do not depend on processing order or batch size.
+
+## D-004: pycocotools computes mAP
+
+**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/evaluation`.
+
+It is the reference implementation, so results are comparable with published numbers. `faster-coco-eval` (Apache-2.0) is the fallback if evaluation time becomes a problem.
+
+## D-005: The robustness score is relative performance under corruption
+
+**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/robustness-report`.
+
+For corruption `c` and severity `s`:
+
+- `R(c, s) = mAP(c, s) / mAP_clean`
+- `R(c)` is the mean of `R(c, s)` over severities
+- `rPC` is the mean of `R(c)` over corruptions
+
+This is the rPC metric from Michaelis et al., "Benchmarking Robustness in Object Detection" (2019). The absolute mean, `mPC`, is always reported next to it, because a ratio alone can favour a weak detector.
+
+## D-006: The default subset has 300 images
+
+**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/dataset-subset`.
+
+Image IDs are ordered by `sha256(seed:id)` and the first N are used. The selection does not depend on library versions, and smaller subsets are contained in larger ones.
+
+300 images are too few for a precise absolute mAP: 15 of the 80 classes are expected to appear in fewer than 5 of them. The baseline check will therefore use a loose tolerance on the subset and a strict one on all 5000 images.
+
+## D-007: Tooling
+
+**Date:** 2026-12-09. **Status:** accepted.
+
+- **mypy over pyright:** pydantic ships a mypy plugin, and mypy does not need a Node runtime.
+- **One tool version everywhere:** pre-commit runs ruff and mypy from `uv.lock`, the same versions as CI.
+- **Python:** 3.11 is the minimum, 3.13 is the development version. CI tests both.
+- **CI triggers:** pull requests and pushes to `main`, so a branch with an open PR is not tested twice.
+- **Dependencies are added when first used**, not all in the scaffold.
+
+## D-008: Project license
+
+**Date:** 2026-12-09. **Status:** open. There is intentionally no LICENSE file yet.
+
+Without a license, default copyright applies and others have no general permission to reuse the code.
+
+| Option | Consequence |
+|---|---|
+| MIT or BSD-3-Clause | Short and permissive. No explicit patent grant. |
+| Apache-2.0 | Permissive with an explicit patent grant. One-way compatible with AGPL-3.0. Matches the upstream license of the ImageNet-C code. |
+| AGPL-3.0 | Aligns with Ultralytics. Many companies avoid it, which conflicts with the automotive audience. |
+
+Points to settle before publishing:
+
+- **Ultralytics:** whether the optional adapter affects the license of the combined work. This is a legal question, not a technical one.
+- **ImageNet-C:** copied or adapted Apache-2.0 code would require keeping its notices. Reimplementing from the published parameters avoids copying.
+- **Model weights:** torchvision states that its pre-trained models may carry terms derived from their training data.
+
+## D-009: No COCO images in the repository or in reports
+
+**Date:** 2026-12-09. **Status:** accepted.
+
+The COCO Consortium licenses the annotations under CC BY 4.0 but does not own the images. According to `instances_val2017.json`, 3475 of the 5000 val2017 images carry a non-commercial Creative Commons license.
+
+Only image-ID manifests are committed. Reports contain plots, not photographs. README figures will use images owned by the author.

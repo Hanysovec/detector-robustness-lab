@@ -1,0 +1,46 @@
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: no-commit-to-branch
+        args: [--branch, main]
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: conventional-commit
+        name: conventional commit message
+        language: pygrep
+        entry: '\A(Merge |(feat|fix|docs|refactor|test|chore|build|ci|perf|style|revert)(\([a-z0-9-]+\))?!?: \S.*)'
+        args: [--multiline, --negate]
+        stages: [commit-msg]
+      - id: ruff-check
+        name: ruff check
+        language: system
+        entry: uv run --frozen ruff check --force-exclude
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        language: system
+        entry: uv run --frozen ruff format --force-exclude
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy
+        language: system
+        entry: uv run --frozen mypy
+        pass_filenames: false
+        types_or: [python, pyi, toml]
+      - id: uv-lock
+        name: uv lock check
+        language: system
+        entry: uv lock --check
+        pass_filenames: false
+        files: ^(pyproject\.toml|uv\.lock)$

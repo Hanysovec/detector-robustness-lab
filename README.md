@@ -1,0 +1,35 @@
+# detector-robustness-lab
+
+Stress-test object detectors against image corruptions and report how much accuracy they keep.
+
+> Status: early development. No usable release yet.
+
+The goal of v0.1.0 is one working vertical slice: corrupt COCO val2017 images at several severities, evaluate a detector on them, and produce a JSON and HTML robustness report.
+
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+uv run pre-commit install
+uv run drlab --version
+```
+
+Run the checks:
+
+```bash
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+uv run pytest
+```
+
+## Documentation
+
+- [Design decisions](docs/DECISIONS.md)
+- [Dependencies and licenses](docs/DEPENDENCIES.md)
+
+## Author
+
+Jan Solar

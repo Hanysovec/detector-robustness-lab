@@ -1,0 +1,21 @@
+[project]
+name = "detector-robustness-lab"
+version = "0.1.0.dev0"
+description = "Stress-test object detectors against image corruptions and report their robustness."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Jan Solar" }]
+classifiers = [
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+    "Typing :: Typed",
+]
+dependencies = ["typer>=0.29"]
+
+[project.scripts]
+drlab = "detector_robustness_lab.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"

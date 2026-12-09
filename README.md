@@ -34,6 +34,16 @@ uv run drlab make-subset
 
 `download-data` fetches COCO val2017 (about 1.1 GB) into `data/`, or verifies the files if they are already there. `make-subset` selects 1000 images with a fixed seed. The resulting list of image IDs is committed in `manifests/`.
 
+## Baseline
+
+```bash
+uv run drlab baseline
+uv run drlab baseline --full
+uv run --extra ultralytics drlab baseline --detector ultralytics:yolo26n
+```
+
+`baseline` evaluates a detector on clean images and compares the result with its published mAP. The default uses the 1000-image subset, where mAP is only approximate and tends to be too high. `--full` uses all 5000 images. Ultralytics is an optional dependency licensed under AGPL-3.0.
+
 ## Documentation
 
 - [Design decisions](docs/DECISIONS.md)

@@ -20,11 +20,12 @@ Adapters receive RGB `uint8` images at original resolution and return boxes in o
 
 Ultralytics is licensed under AGPL-3.0. It will be available only through `pip install .[ultralytics]` and is never imported by the core. A torchvision adapter keeps the project usable without it.
 
-The adapter changes three Ultralytics defaults:
+The adapter changes four Ultralytics defaults:
 
 - **Telemetry is off.** The library sends usage statistics to Google Analytics on every prediction unless disabled. The adapter disables this for its own process only.
 - **Automatic package installation is off**, unless `YOLO_AUTOINSTALL` is set.
 - **The confidence threshold is 0.001**, the Ultralytics validation default. The prediction default of 0.25 would lower mAP.
+- **One box can carry several classes** (`multi_label=True`), as in Ultralytics validation. On all 5000 images this raised the mAP of `yolo26n` from 40.17 to 40.72, against a published 40.9. It overrides an internal method, so an Ultralytics update can break it.
 
 Loading a custom `.pt` file can execute code stored in it, so only trusted files should be used.
 
@@ -43,7 +44,7 @@ Each noise seed is derived from the global seed, image ID, corruption name and s
 
 ## D-004: pycocotools computes mAP
 
-**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/evaluation`.
+**Date:** 2026-12-09. **Status:** accepted, implemented.
 
 It is the reference implementation, so results are comparable with published numbers. `faster-coco-eval` (Apache-2.0) is the fallback if evaluation time becomes a problem.
 
@@ -128,7 +129,7 @@ No official SHA-256 checksums were found for COCO. The pinned values were comput
 
 ## D-011: Images are evaluated one at a time
 
-**Date:** 2026-12-10. **Status:** accepted, to be applied by the evaluation runner.
+**Date:** 2026-12-10. **Status:** accepted, implemented.
 
 Detectors pad images in a batch to a common size, and this changes their output. Comparing batches of 4 with single images on 40 val2017 images, the number of detections was the same in only 13 cases for `fasterrcnn_mobilenet_v3_large_fpn` and 7 for `yolo26n`. The fixed-size `ssdlite320_mobilenet_v3_large` matched in all 40.
 
@@ -141,3 +142,33 @@ Batch size 1 keeps results independent of image order. The adapter interface sti
 - **torchvision:** read from the metadata of the weights.
 - **Ultralytics:** a table in the adapter, copied from the Ultralytics README on 2026-12-09. It uses the values for regular NMS, because that is what YOLO26 runs by default. The README lists slightly lower values for the end-to-end mode.
 - **Other weights:** no published value, so no comparison is made.
+
+## D-013: The baseline tolerance depends on the number of images
+
+**Date:** 2026-12-10. **Status:** accepted, implemented.
+
+`drlab baseline` warns when the measured mAP differs from the published one by more than
+
+`0.5 + 150 * sqrt(1/n - 1/5000)` mAP points, where `n` is the number of images.
+
+That is 0.5 points on all 5000 images and 4.7 points on 1000.
+
+**Full set.** Both reference models are within the tolerance on MPS:
+
+| Model | Measured | Published |
+|---|---|---|
+| `fasterrcnn_mobilenet_v3_large_fpn` | 32.77 | 32.8 |
+| `yolo26n` | 40.72 | 40.9 |
+
+**Subsets.** The sampling term was fitted to the two models above, evaluated on subsets from 60 seeds. These runs used `yolo26n` before the `multi_label` change. Values are the larger of the two models, in mAP points relative to the full set:
+
+| Images | Mean deviation | Standard deviation | Largest deviation |
+|---|---|---|---|
+| 100 | +7.1 | 2.6 | 13.7 |
+| 300 | +3.7 | 1.6 | 8.6 |
+| 1000 | +1.5 | 1.0 | 4.0 |
+| 2000 | +0.7 | 0.6 | 1.8 |
+
+**Small subsets overestimate mAP on average.** Subset results must not be quoted as the COCO mAP of a model. The committed subset (seed 0) deviates by +2.7 points for the torchvision model. The seed was not changed because of that, since picking a seed by its result would be cherry-picking.
+
+On a subset the check finds only serious mistakes, such as wrong category IDs. Use `--full` to verify an adapter.

@@ -53,7 +53,7 @@ This is the rPC metric from Michaelis et al., "Benchmarking Robustness in Object
 
 ## D-006: The default subset has 300 images
 
-**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/dataset-subset`.
+**Date:** 2026-12-09. **Status:** accepted, implemented.
 
 Image IDs are ordered by `sha256(seed:id)` and the first N are used. The selection does not depend on library versions, and smaller subsets are contained in larger ones.
 
@@ -94,3 +94,14 @@ Points to settle before publishing:
 The COCO Consortium licenses the annotations under CC BY 4.0 but does not own the images. According to `instances_val2017.json`, 3475 of the 5000 val2017 images carry a non-commercial Creative Commons license.
 
 Only image-ID manifests are committed. Reports contain plots, not photographs. README figures will use images owned by the author.
+
+## D-010: Dataset downloads are pinned by SHA-256
+
+**Date:** 2026-12-09. **Status:** accepted, implemented.
+
+No official SHA-256 checksums were found for COCO. The pinned values were computed from archives downloaded on 2026-12-09 from the COCO bucket. Their MD5-based ETags matched the ones reported by the server: `f4bbac642086de4f52a3fdda2de5fa2c` for the annotations and `d366be60d3dc737327160d62453e3973-98` for the images (98 parts of 8 MiB).
+
+- **Source:** `https://s3.amazonaws.com/images.cocodataset.org`, because HTTPS on `images.cocodataset.org` did not respond.
+- **Two checks:** the archive is verified before extraction and the extracted content after it. The second check also validates data that is already present.
+- **Existing data is never overwritten.** A mismatch is reported and the user decides.
+- **Interrupted downloads start again.** Resuming was left out to keep the code small.

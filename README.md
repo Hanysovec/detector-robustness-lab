@@ -25,6 +25,15 @@ uv run mypy
 uv run pytest
 ```
 
+## Data
+
+```bash
+uv run drlab download-data
+uv run drlab make-subset
+```
+
+`download-data` fetches COCO val2017 (about 1.1 GB) into `data/`, or verifies the files if they are already there. `make-subset` selects 300 images with a fixed seed. The resulting list of image IDs is committed in `manifests/`.
+
 ## Documentation
 
 - [Design decisions](docs/DECISIONS.md)

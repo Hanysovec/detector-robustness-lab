@@ -9,6 +9,8 @@ Checked on 2026-12-09 against PyPI metadata and the upstream GitHub repositories
 | Package | Version | Released | License | Purpose |
 |---|---|---|---|---|
 | typer | 0.29.3 | 2026-11 | MIT | CLI |
+| pydantic | 2.14.4 | 2026-11 | MIT | Data and config validation |
+| rich | 15.0.0 | 2026-04 | MIT | Progress output |
 | uv-build | 0.13.13 | 2026-12 | MIT OR Apache-2.0 | Build backend |
 
 ### Development only
@@ -33,9 +35,7 @@ Checked on 2026-12-09 against PyPI metadata and the upstream GitHub repositories
 | scipy | 1.18.1 | 2026-08 | BSD | Gaussian blur |
 | pillow | 13.0.0 | 2026-10 | MIT-CMU | Image I/O, JPEG |
 | pycocotools | 2.0.11 | 2025-12 | BSD-2-Clause | COCO mAP |
-| pydantic | 2.14.4 | 2026-11 | MIT | Config validation |
 | pyyaml | 6.0.4 | 2026-11 | MIT | Config files |
-| rich | 15.0.0 | 2026-04 | MIT | Progress output |
 | jinja2 | 3.1.6 | 2025-03 | BSD-3-Clause | HTML report |
 | matplotlib | 3.11.2 | 2026-09 | Matplotlib license (PSF-based) | Plots |
 

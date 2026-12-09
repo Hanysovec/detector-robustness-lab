@@ -4,6 +4,8 @@ Author: Jan Solar
 
 Checked on 2026-12-09 against PyPI metadata and the upstream GitHub repositories. Versions are the latest at that date. The exact versions in use are in `uv.lock`. Transitive dependencies are not audited here.
 
+On Linux, uv installs the CPU builds of torch and torchvision from the PyTorch index. The PyPI builds pull in NVIDIA CUDA packages, which neither CI nor the development machine needs.
+
 ## In use
 
 | Package | Version | Released | License | Purpose |
@@ -11,7 +13,16 @@ Checked on 2026-12-09 against PyPI metadata and the upstream GitHub repositories
 | typer | 0.29.3 | 2026-11 | MIT | CLI |
 | pydantic | 2.14.4 | 2026-11 | MIT | Data and config validation |
 | rich | 15.0.0 | 2026-04 | MIT | Progress output |
+| numpy | 2.5.5 | 2026-11 | BSD-3-Clause and other permissive licenses | Arrays |
+| torch | 2.15.0 | 2026-10 | BSD-3-Clause and other permissive licenses | Inference |
+| torchvision | 0.29.2 | 2026-10 | BSD-3-Clause | Default detector adapter |
 | uv-build | 0.13.13 | 2026-12 | MIT OR Apache-2.0 | Build backend |
+
+### Optional extra
+
+| Package | Version | Released | License | Note |
+|---|---|---|---|---|
+| ultralytics | 8.4.231 | 2026-12 | **AGPL-3.0** | Never a core dependency, see D-002. Pulls in opencv-python, polars, psutil and other packages |
 
 ### Development only
 
@@ -29,21 +40,12 @@ Checked on 2026-12-09 against PyPI metadata and the upstream GitHub repositories
 
 | Package | Version | Released | License | Purpose |
 |---|---|---|---|---|
-| torch | 2.15.0 | 2026-10 | BSD-3-Clause and other permissive licenses | Inference |
-| torchvision | 0.29.2 | 2026-10 | BSD-3-Clause | Default detector adapter |
-| numpy | 2.5.5 | 2026-11 | BSD-3-Clause and other permissive licenses | Arrays |
 | scipy | 1.18.1 | 2026-08 | BSD | Gaussian blur |
 | pillow | 13.0.0 | 2026-10 | MIT-CMU | Image I/O, JPEG |
 | pycocotools | 2.0.11 | 2025-12 | BSD-2-Clause | COCO mAP |
 | pyyaml | 6.0.4 | 2026-11 | MIT | Config files |
 | jinja2 | 3.1.6 | 2025-03 | BSD-3-Clause | HTML report |
 | matplotlib | 3.11.2 | 2026-09 | Matplotlib license (PSF-based) | Plots |
-
-### Optional extra
-
-| Package | Version | Released | License | Note |
-|---|---|---|---|---|
-| ultralytics | 8.4.231 | 2026-12 | **AGPL-3.0** | Never a core dependency, see D-002 |
 
 ## Candidates
 

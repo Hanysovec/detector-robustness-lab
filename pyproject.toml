@@ -12,10 +12,16 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "numpy>=2.3",
     "pydantic>=2.14",
     "rich>=15.0",
+    "torch>=2.9",
+    "torchvision>=0.24",
     "typer>=0.29",
 ]
+
+[project.optional-dependencies]
+ultralytics = ["ultralytics>=8.4.231"]
 
 [project.scripts]
 drlab = "detector_robustness_lab.cli:app"
@@ -31,6 +37,15 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [tool.ruff]
 line-length = 100
@@ -50,12 +65,18 @@ torchvision.msg = "Import torchvision only inside the adapters package."
 
 [tool.ruff.lint.per-file-ignores]
 "src/detector_robustness_lab/adapters/*" = ["TID251"]
+"tests/adapters/*" = ["TID251"]
 
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.11"
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["torchvision.*", "ultralytics.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
 
 [tool.pytest]
 minversion = "9.0"

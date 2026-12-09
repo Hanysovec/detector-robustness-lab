@@ -12,7 +12,7 @@ from detector_robustness_lab.datasets.subset import (
     write_manifest,
 )
 
-COMMITTED_MANIFEST = Path(__file__).parents[2] / "manifests" / "coco_val2017_n300_seed0.json"
+COMMITTED_MANIFEST = Path(__file__).parents[2] / "manifests" / "coco_val2017_n1000_seed0.json"
 
 
 def _manifest(image_ids: tuple[int, ...], size: int) -> SubsetManifest:
@@ -75,4 +75,4 @@ def test_existing_manifest_is_not_overwritten(tmp_path: Path) -> None:
 def test_committed_manifest_is_valid() -> None:
     manifest = read_manifest(COMMITTED_MANIFEST)
 
-    assert (manifest.size, manifest.seed) == (300, 0)
+    assert (manifest.size, manifest.seed) == (1000, 0)

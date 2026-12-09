@@ -51,13 +51,25 @@ For corruption `c` and severity `s`:
 
 This is the rPC metric from Michaelis et al., "Benchmarking Robustness in Object Detection" (2019). The absolute mean, `mPC`, is always reported next to it, because a ratio alone can favour a weak detector.
 
-## D-006: The default subset has 300 images
+## D-006: The default subset has 1000 images
 
 **Date:** 2026-12-09. **Status:** accepted, implemented.
 
 Image IDs are ordered by `sha256(seed:id)` and the first N are used. The selection does not depend on library versions, and smaller subsets are contained in larger ones.
 
-300 images are too few for a precise absolute mAP: 15 of the 80 classes are expected to appear in fewer than 5 of them. The baseline check will therefore use a loose tolerance on the subset and a strict one on all 5000 images.
+The size is a compromise between class coverage and run time. One robustness run evaluates every image 21 times: once clean, then 4 corruptions at 5 severities.
+
+| Images | Classes in fewer than 5 images | Classes in fewer than 10 images | Estimated run time |
+|---|---|---|---|
+| 300 | 20 of 80 | 55 of 80 | 9 min |
+| 500 | 8 | 27 | 16 min |
+| **1000** | **3** | **7** | **31 min** |
+| 2000 | 0 | 2 | 63 min |
+| 5000 | 0 | 2 | 157 min |
+
+Run time is extrapolated from inference alone with `fasterrcnn_mobilenet_v3_large_fpn` on a MacBook Air M5 with MPS: 11.1 images per second, measured on 60 images. Corruption and evaluation time is not included.
+
+Per-class results from the subset remain unreliable, and its absolute mAP is only approximate. The baseline check will therefore use a looser tolerance on the subset than on all 5000 images.
 
 ## D-007: Tooling
 

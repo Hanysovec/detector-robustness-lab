@@ -32,9 +32,19 @@ class YoloModel(Protocol):
     def predict(self, source: list[NDArray[np.uint8]], **options: object) -> Sequence[Any]: ...
 
 
+class Predictor(Protocol):
+    args: Any
+    model: Any
+
+    def construct_results(
+        self, preds: object, img: torch.Tensor, orig_imgs: object
+    ) -> Sequence[Any]: ...
+
+
 class UltralyticsDetector:
-    def __init__(self, model: YoloModel, info: DetectorInfo) -> None:
+    def __init__(self, model: YoloModel, info: DetectorInfo, predictor: type | None = None) -> None:
         self._model = model
+        self._predictor = predictor
         self._info = info
         self._category_ids = _coco_category_ids(model.names)
 
@@ -53,6 +63,7 @@ class UltralyticsDetector:
             max_det=self._info.max_detections,
             device=self._info.device,
             verbose=False,
+            predictor=self._predictor,
         )
         return [
             Detections(
@@ -68,6 +79,7 @@ def load(model_name: str, device: str, weights_dir: Path) -> UltralyticsDetector
     os.environ.setdefault("YOLO_AUTOINSTALL", "False")
     try:
         import ultralytics
+        from ultralytics.models.yolo.detect import DetectionPredictor
         from ultralytics.utils.events import events
     except ImportError as error:
         raise DetectorError(
@@ -95,7 +107,26 @@ def load(model_name: str, device: str, weights_dir: Path) -> UltralyticsDetector
         library_version=f"ultralytics {ultralytics.__version__}, torch {torch.__version__}",
         published_map=PUBLISHED_MAP.get(model_name),
     )
-    return UltralyticsDetector(model, info)
+    predictor = type(
+        "ValidationPredictor", (DetectionPredictor,), {"postprocess": _validation_postprocess}
+    )
+    return UltralyticsDetector(model, info, predictor)
+
+
+def _validation_postprocess(
+    self: Predictor, preds: object, img: torch.Tensor, orig_imgs: object
+) -> Sequence[Any]:
+    from ultralytics.utils.nms import non_max_suppression
+
+    kept = non_max_suppression(
+        preds,
+        self.args.conf,
+        self.args.iou,
+        multi_label=True,
+        max_det=self.args.max_det,
+        end2end=getattr(self.model, "end2end", False),
+    )
+    return self.construct_results(kept, img, orig_imgs)
 
 
 def _coco_category_ids(names: dict[int, str]) -> NDArray[np.int64]:

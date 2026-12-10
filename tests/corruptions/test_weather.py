@@ -37,6 +37,27 @@ def test_plasma_matches_a_loop_implementation(side: int, decay: float) -> None:
     np.testing.assert_allclose(result, _reference_plasma(side, decay, seed=3), atol=1e-12)
 
 
+def test_fog_uses_the_imagenet_c_parameters() -> None:
+    assert FOG_STRENGTH_AND_DECAY == ((1.5, 2.0), (2.0, 2.0), (2.5, 1.7), (2.5, 1.5), (3.0, 1.4))
+
+
+def test_fog_distortion_grows_with_severity_on_average() -> None:
+    columns = np.arange(64, dtype=np.uint8) * 4
+    image = np.broadcast_to(columns[:, np.newaxis], (64, 64, 3)).copy()
+    errors = [
+        np.mean(
+            [
+                (corrupt(image, "fog", s, seed=0, image_id=i) - image.astype(np.float64)) ** 2
+                for i in range(200)
+            ]
+        )
+        for s in SEVERITIES
+    ]
+
+    assert errors[0] > 0
+    assert np.all(np.diff(errors) > 0)
+
+
 @pytest.mark.parametrize("severity", SEVERITIES)
 def test_fog_on_white_covers_the_expected_range(severity: int) -> None:
     strength, _ = FOG_STRENGTH_AND_DECAY[severity - 1]

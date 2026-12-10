@@ -1,0 +1,13 @@
+detector: torchvision:fasterrcnn_mobilenet_v3_large_fpn
+device: auto
+manifest: manifests/coco_val2017_n1000_seed0.json
+corruptions:
+  - gaussian_noise
+  - gaussian_blur
+  - brightness
+  - jpeg_compression
+severities: [1, 2, 3, 4, 5]
+seed: 0
+data_dir: data
+weights_dir: weights
+output_dir: results

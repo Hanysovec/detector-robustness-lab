@@ -183,3 +183,13 @@ That is 0.5 points on all 5000 images and 4.7 points on 1000.
 **Small subsets overestimate mAP on average.** Subset results must not be quoted as the COCO mAP of a model. The committed subset (seed 0) deviates by +2.7 points for the torchvision model. The seed was not changed because of that, since picking a seed by its result would be cherry-picking.
 
 On a subset the check finds only serious mistakes, such as wrong category IDs. Use `--full` to verify an adapter.
+
+## D-014: Predictions are cached per condition
+
+**Date:** 2026-12-10. **Status:** accepted, implemented.
+
+`drlab run` stores the detections of every condition in `predictions/` inside the run directory. An interrupted run continues with the first missing condition, and a finished run can be scored again without inference.
+
+The directory name contains a hash of the tool version, detector, dataset, image IDs, corruption seed and library versions. Changing any of them starts a new directory. Corruptions and severities are not part of the hash, so a run can be extended.
+
+**Known gap:** changing the corruption or adapter code without changing the tool version does not invalidate the cache. Use `--fresh` in that case.

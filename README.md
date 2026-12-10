@@ -28,7 +28,7 @@ Measured on the committed subset of 1000 images, on a MacBook Air M5 with MPS:
 | mPC, mean mAP on corrupted images | 23.4 | **26.2** |
 | rPC, share of clean mAP kept | **65.8%** | 61.3% |
 | Kept under Gaussian noise | **47.6%** | 37.4% |
-| Kept under Gaussian blur | 56.7% | **65.8%** |
+| Kept under Gaussian blur | 56.8% | **65.8%** |
 | Kept under brightness | 90.6% | **93.4%** |
 | Kept under JPEG compression | **68.1%** | 48.5% |
 | Run time | 27 min | 7 min |

@@ -1,6 +1,7 @@
 /data/
 /results/
 /weights/
+/docs/HOW_IT_WORKS.md
 *.pt
 *.pth
 *.onnx

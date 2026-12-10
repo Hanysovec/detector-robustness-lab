@@ -35,7 +35,15 @@ Measured on the committed subset of 1000 images, on a MacBook Air M5 with MPS:
 
 YOLO26n is more accurate on average even on corrupted images, but it loses a larger share of its accuracy, mainly to noise and JPEG compression. This is why the report always shows rPC together with mPC. The formulas are in [Robustness score](docs/ROBUSTNESS_SCORE.md).
 
-**These values are not the COCO mAP of the models.** Small subsets overestimate mAP on average, see [D-013](docs/DECISIONS.md).
+**These values are not the COCO mAP of the models.** Small subsets overestimate mAP on average, and rPC a little less. For YOLO26n the same run on all 5000 images took 36 minutes and gave:
+
+| YOLO26n | Subset, 1000 images | Full val2017, 5000 images |
+|---|---|---|
+| Clean mAP | 42.7 | 40.7 |
+| mPC | 26.2 | 24.3 |
+| rPC | 61.3% | 59.8% |
+
+Use `--full` for values you want to publish. Details are in [D-013](docs/DECISIONS.md) and [D-015](docs/DECISIONS.md).
 
 ## Commands
 

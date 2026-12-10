@@ -103,21 +103,27 @@ Per-class results from the subset remain unreliable, and its absolute mAP is onl
 
 ## D-008: Project license
 
-**Date:** 2026-12-09. **Status:** open. There is intentionally no LICENSE file yet.
+**Date:** 2026-12-09, updated 2026-12-10. **Status:** open, Apache-2.0 recommended. There is intentionally no LICENSE file yet.
 
 Without a license, default copyright applies and others have no general permission to reuse the code.
 
 | Option | Consequence |
 |---|---|
+| **Apache-2.0** (recommended) | Permissive with an explicit patent grant. Can be combined with AGPL-3.0 code, but not the other way round. |
 | MIT or BSD-3-Clause | Short and permissive. No explicit patent grant. |
-| Apache-2.0 | Permissive with an explicit patent grant. One-way compatible with AGPL-3.0. Matches the upstream license of the ImageNet-C code. |
-| AGPL-3.0 | Aligns with Ultralytics. Many companies avoid it, which conflicts with the automotive audience. |
+| AGPL-3.0 | Modified versions offered over a network must provide their source. Many companies avoid it, which conflicts with the automotive audience. |
+
+Reasons for Apache-2.0:
+
+- The target audience includes companies, for which a permissive license with a patent grant is easier to accept.
+- All direct runtime dependencies have permissive licenses. Ultralytics is the only exception and it is optional.
+- The corruption code is written from published parameters, so no upstream notices have to be kept.
 
 Points to settle before publishing:
 
-- **Ultralytics:** whether the optional adapter affects the license of the combined work. This is a legal question, not a technical one.
-- **ImageNet-C:** copied or adapted Apache-2.0 code would require keeping its notices. Reimplementing from the published parameters avoids copying.
-- **Model weights:** torchvision states that its pre-trained models may carry terms derived from their training data.
+- **Ultralytics:** the adapter calls Ultralytics functions and overrides one of its methods. The FSF considers plug-ins that share data structures with a program to form one combined work. Someone who distributes or hosts this project together with Ultralytics should therefore expect AGPL-3.0 terms for the combination, or needs an Ultralytics Enterprise License. The project's own code can still be offered under Apache-2.0. This is an interpretation, not legal advice.
+- **Ownership:** if the project becomes part of a thesis, coursework or employment, the rules of the university or employer apply as well.
+- **Model weights:** torchvision states that its pre-trained models may carry terms derived from their training data. Weights are not distributed with the project.
 
 ## D-009: No COCO images in the repository or in reports
 
@@ -193,3 +199,21 @@ On a subset the check finds only serious mistakes, such as wrong category IDs. U
 The directory name contains a hash of the tool version, detector, dataset, image IDs, corruption seed and library versions. Changing any of them starts a new directory. Corruptions and severities are not part of the hash, so a run can be extended.
 
 **Known gap:** changing the corruption or adapter code without changing the tool version does not invalidate the cache. Use `--fresh` in that case.
+
+## D-015: The 1000-image subset stays the default for robustness runs
+
+**Date:** 2026-12-10. **Status:** accepted.
+
+A full run of `yolo26n` on all 5000 images gave clean mAP 40.72, mPC 24.33 and rPC 59.75%. Its cached predictions were then scored on subsets from 30 seeds. Deviations are in points relative to the full run:
+
+| Images | rPC, mean | rPC, standard deviation | rPC, largest | mPC, mean | Clean mAP, mean |
+|---|---|---|---|---|---|
+| 300 | +2.0 | 1.1 | 3.9 | +3.0 | +3.6 |
+| **1000** | **+0.8** | **0.6** | **2.1** | **+1.2** | **+1.5** |
+| 2000 | +0.5 | 0.4 | 1.7 | +0.6 | +0.6 |
+
+- **rPC is less affected than mAP**, because the overestimate partly cancels out in the ratio.
+- **The committed subset (seed 0)** gives an rPC of 61.28%, which is 1.5 points too high.
+- **Rule of thumb:** an rPC difference of about 2 points or less between two models on the subset should be confirmed with `--full`.
+
+The measurement covers one model only. The subsets are drawn from the same 5000 images, so the numbers do not describe the uncertainty of val2017 itself.

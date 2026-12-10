@@ -1,6 +1,6 @@
 [project]
 name = "detector-robustness-lab"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Stress-test object detectors against image corruptions and report their robustness."
 readme = "README.md"
 requires-python = ">=3.11"

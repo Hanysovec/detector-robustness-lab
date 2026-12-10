@@ -4,7 +4,7 @@ Stress-test object detectors against image corruptions and report how much accur
 
 `drlab` corrupts COCO val2017 images with noise, blur, brightness changes and JPEG compression at five severities, runs a detector on them and writes a JSON result and an HTML report. It is meant for people who work on perception, for example in automotive, and for ML researchers.
 
-> **Status:** early development, before v0.1.0. Options and file formats may still change.
+> **Status:** v0.1.0, the first version. Options and file formats may still change before 1.0. See the [changelog](CHANGELOG.md).
 
 ![Robustness report of YOLO26n: rPC 61.3%, mPC 26.2, clean mAP 42.7, and one plot per corruption showing mAP falling with severity](docs/images/report_yolo26n.png)
 

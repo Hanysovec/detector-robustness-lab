@@ -1,0 +1,25 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
+
+## 0.1.0 - 2026-12-10
+
+First version: a complete robustness run from the dataset to the report.
+
+### Added
+
+- `drlab download-data` downloads COCO val2017 and verifies it with SHA-256.
+- `drlab make-subset` selects a reproducible subset. A manifest with 1000 images is included in the repository.
+- `drlab baseline` evaluates a detector on clean images and compares it with its published mAP.
+- `drlab run` evaluates a detector on clean and corrupted images and writes `result.json` and `report.html`. Interrupted runs continue where they stopped.
+- `drlab report` renders the HTML report again from a result file.
+- Four corruptions with five severities each: Gaussian noise, Gaussian blur, brightness and JPEG compression.
+- Detector adapters for torchvision and, as an optional AGPL-3.0 dependency, Ultralytics.
+- Robustness scores rPC and mPC.
+
+### Known limitations
+
+- Brightness only makes images brighter. Darkness and weather effects are not covered.
+- The prediction cache does not detect changes in corruption or adapter code. Use `drlab run --fresh` after such changes.
+- Scores have no uncertainty estimate.
+- The project has no license yet.

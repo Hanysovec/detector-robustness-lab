@@ -50,7 +50,7 @@ It is the reference implementation, so results are comparable with published num
 
 ## D-005: The robustness score is relative performance under corruption
 
-**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/robustness-report`.
+**Date:** 2026-12-09. **Status:** accepted, implemented.
 
 For corruption `c` and severity `s`:
 
@@ -59,6 +59,8 @@ For corruption `c` and severity `s`:
 - `rPC` is the mean of `R(c)` over corruptions
 
 This is the rPC metric from Michaelis et al., "Benchmarking Robustness in Object Detection" (2019). The absolute mean, `mPC`, is always reported next to it, because a ratio alone can favour a weak detector.
+
+Formulas, a worked example and limits are in [ROBUSTNESS_SCORE.md](ROBUSTNESS_SCORE.md).
 
 ## D-006: The default subset has 1000 images
 

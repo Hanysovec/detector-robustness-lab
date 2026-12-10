@@ -7,21 +7,35 @@ import typer
 
 from detector_robustness_lab import __version__
 from detector_robustness_lab.adapters.registry import load_detector
+from detector_robustness_lab.config import ConfigError, RunConfig
 from detector_robustness_lab.datasets import download, subset
 from detector_robustness_lab.datasets.errors import DatasetError
 from detector_robustness_lab.evaluation import baseline as baseline_evaluation
+from detector_robustness_lab.reporting.html import write_report
+from detector_robustness_lab.robustness.results import ResultError, read_result, write_result
+from detector_robustness_lab.robustness.runner import run_robustness
+from detector_robustness_lab.robustness.score import ScoreError
 from detector_robustness_lab.types import DetectorError
 
 app = typer.Typer(name="drlab", no_args_is_help=True)
 
 DataDir = Annotated[Path, typer.Option(help="Directory with the COCO dataset.")]
 
+_EXPECTED_ERRORS = (
+    ConfigError,
+    DatasetError,
+    DetectorError,
+    ResultError,
+    ScoreError,
+    OSError,
+)
+
 
 @contextmanager
 def _report_errors() -> Iterator[None]:
     try:
         yield
-    except (DatasetError, DetectorError, OSError) as error:
+    except _EXPECTED_ERRORS as error:
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(1) from error
 
@@ -113,3 +127,67 @@ def baseline(
         typer.echo("OK: the deviation is within tolerance.")
     else:
         typer.echo("Warning: the baseline deviates noticeably from the published value.", err=True)
+
+
+@app.command(help="Measure how much mAP a detector keeps on corrupted images.")
+def run(
+    config: Annotated[
+        Path | None, typer.Option(help="YAML configuration. Options below override it.")
+    ] = None,
+    detector: Annotated[str | None, typer.Option(help="Detector as <adapter>:<model>.")] = None,
+    device: Annotated[str | None, typer.Option(help="auto, mps, cuda or cpu.")] = None,
+    manifest: Annotated[Path | None, typer.Option(help="Subset manifest.")] = None,
+    full: Annotated[bool, typer.Option("--full", help="Use all images, not a subset.")] = False,
+    seed: Annotated[int | None, typer.Option(help="Seed of the corruptions.")] = None,
+    data_dir: Annotated[Path | None, typer.Option(help="Directory with the COCO dataset.")] = None,
+    weights_dir: Annotated[Path | None, typer.Option(help="Directory for model weights.")] = None,
+    output_dir: Annotated[Path | None, typer.Option(help="Directory for results.")] = None,
+    fresh: Annotated[
+        bool, typer.Option("--fresh", help="Ignore cached predictions from an earlier run.")
+    ] = False,
+) -> None:
+    if full and manifest is not None:
+        raise typer.BadParameter("--full and --manifest cannot be combined")
+    options: dict[str, object | None] = {
+        "detector": detector,
+        "device": device,
+        "manifest": manifest,
+        "seed": seed,
+        "data_dir": data_dir,
+        "weights_dir": weights_dir,
+        "output_dir": output_dir,
+    }
+    overrides = {name: value for name, value in options.items() if value is not None}
+    if full:
+        overrides["manifest"] = None
+    with _report_errors():
+        settings = RunConfig.load(config, overrides)
+        selected = subset.read_manifest(settings.manifest) if settings.manifest else None
+        images = baseline_evaluation.select_images(settings.data_dir, selected)
+        loaded = load_detector(settings.detector, settings.device, settings.weights_dir)
+        result, directory = run_robustness(loaded, settings, images, selected, fresh)
+        score = result.score
+        write_result(result, directory / "result.json")
+        write_report(result, directory / "report.html")
+
+    typer.echo(f"Detector:  {loaded.info.name} on {loaded.info.device}")
+    typer.echo(f"Images:    {len(images)}")
+    typer.echo(f"Clean mAP: {result.clean.map:.2%}")
+    typer.echo(f"mPC:       {score.mpc:.2%}")
+    typer.echo(f"rPC:       {score.rpc:.2%}")
+    for name, retained in score.per_corruption.items():
+        typer.echo(f"  {name:<18}{retained:.2%}")
+    typer.echo(f"Report:    {directory / 'report.html'}")
+
+
+@app.command(help="Render the HTML report again from a result file.")
+def report(
+    result: Annotated[Path, typer.Argument(help="Path to result.json.")],
+    output: Annotated[
+        Path | None, typer.Option(help="HTML path. Default: report.html next to the result.")
+    ] = None,
+) -> None:
+    path = output or result.with_name("report.html")
+    with _report_errors():
+        write_report(read_result(result), path)
+    typer.echo(f"Report: {path}")

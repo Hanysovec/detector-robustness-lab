@@ -18,6 +18,10 @@ On Linux, uv installs the CPU builds of torch and torchvision from the PyTorch i
 | torchvision | 0.29.2 | 2026-10 | BSD-3-Clause | Default detector adapter |
 | pillow | 13.0.0 | 2026-10 | MIT-CMU | Image I/O, JPEG |
 | pycocotools | 2.0.11 | 2025-12 | BSD-2-Clause | COCO mAP |
+| scipy | 1.18.1 | 2026-08 | BSD | Gaussian blur |
+| jinja2 | 3.1.6 | 2025-03 | BSD-3-Clause | HTML report |
+| matplotlib | 3.11.2 | 2026-09 | Matplotlib license (PSF-based) | Plots |
+| pyyaml | 6.0.4 | 2026-11 | MIT | Config files |
 | uv-build | 0.13.13 | 2026-12 | MIT OR Apache-2.0 | Build backend |
 
 ### Optional extra
@@ -33,19 +37,11 @@ On Linux, uv installs the CPU builds of torch and torchvision from the PyTorch i
 | ruff | 0.17.6 | 2026-11 | MIT | Lint and format |
 | mypy | 2.4.1 | 2026-10 | MIT | Type checking |
 | pytest | 9.2.0 | 2026-10 | MIT | Tests |
+| types-PyYAML | 6.0.12.20261206 | 2026-12 | Apache-2.0 | Type stubs for pyyaml |
 | pre-commit | 4.7.0 | 2026-10 | MIT | Git hooks |
 | pre-commit-hooks | 6.0.0 | not checked | MIT | Basic file checks |
 | actions/checkout | 7.0.1 | not checked | MIT | CI |
 | astral-sh/setup-uv | 10.4.2 | not checked | MIT | CI |
-
-## Planned
-
-| Package | Version | Released | License | Purpose |
-|---|---|---|---|---|
-| scipy | 1.18.1 | 2026-08 | BSD | Gaussian blur |
-| pyyaml | 6.0.4 | 2026-11 | MIT | Config files |
-| jinja2 | 3.1.6 | 2025-03 | BSD-3-Clause | HTML report |
-| matplotlib | 3.11.2 | 2026-09 | Matplotlib license (PSF-based) | Plots |
 
 ## Candidates
 

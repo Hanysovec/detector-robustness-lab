@@ -17,6 +17,7 @@ dependencies = [
     "pycocotools>=2.0.10",
     "pydantic>=2.14",
     "rich>=15.0",
+    "scipy>=1.16",
     "torch>=2.9",
     "torchvision>=0.24",
     "typer>=0.29",
@@ -76,7 +77,7 @@ python_version = "3.11"
 files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["pycocotools.*", "torchvision.*", "ultralytics.*"]
+module = ["pycocotools.*", "scipy.*", "torchvision.*", "ultralytics.*"]
 follow_imports = "skip"
 ignore_missing_imports = true
 

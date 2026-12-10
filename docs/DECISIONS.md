@@ -33,14 +33,23 @@ Keeping it optional does not remove the AGPL obligations for someone who install
 
 ## D-003: Corruptions are implemented in this project
 
-**Date:** 2026-12-09. **Status:** accepted, implementation planned in `feat/corruptions`.
+**Date:** 2026-12-09. **Status:** accepted, implemented.
 
 - `imagecorruptions` had its last PyPI release in December 2020, has an open `TypeError` report (issue 30) and draws noise from the global `np.random` state.
 - `albumentations` is archived, and its successor AlbumentationsX is AGPL-3.0.
 
-Severity parameters will follow ImageNet-C (Hendrycks and Dietterich, 2019) with attribution. They are fixed in advance and are not tuned on val2017.
+Severity parameters follow ImageNet-C (Hendrycks and Dietterich, 2019). They are fixed in advance and are not tuned on val2017. The values were checked against `corruptions.py` in `bethgelab/imagecorruptions` on 2026-12-10. The code is written from these parameters, not copied.
 
-Each noise seed is derived from the global seed, image ID, corruption name and severity, so results do not depend on processing order or batch size.
+| Corruption | Parameter | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| `gaussian_noise` | standard deviation, pixel range 0 to 1 | 0.08 | 0.12 | 0.18 | 0.26 | 0.38 |
+| `gaussian_blur` | sigma in pixels | 1 | 2 | 3 | 4 | 6 |
+| `brightness` | added to the HSV value, range 0 to 1 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 |
+| `jpeg_compression` | Pillow quality, 4:2:0 subsampling | 25 | 18 | 15 | 10 | 7 |
+
+Results are rounded to `uint8`, while `imagecorruptions` truncates them. Outputs are therefore close to that package but not identical.
+
+Each noise seed is the SHA-256 digest of `seed:image_id:corruption:severity`, used as an integer seed for a local PCG64 generator. Results do not depend on processing order or batch size, and the global `np.random` state is not used. NumPy does not guarantee identical random streams across its versions, so exact reproduction needs the locked version.
 
 ## D-004: pycocotools computes mAP
 

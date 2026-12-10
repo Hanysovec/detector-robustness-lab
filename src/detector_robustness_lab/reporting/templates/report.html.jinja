@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Robustness report: {{ result.detector.name }}</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --muted: #666666;
+  --grid: #e7e7e7;
+  --context: #c2c2c2;
+  --series: #257de0;
+  --notice: #fbb315;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --muted: #9c9c9c;
+    --grid: #303030;
+    --context: #5c5c5c;
+    --series: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+h2 { margin: 40px 0 12px; font-size: 20px; line-height: 1.3; }
+h3 { margin: 0; font-size: 16px; }
+p { margin: 0 0 12px; max-width: 70ch; }
+ul { margin: 0; padding-left: 20px; max-width: 70ch; }
+li { margin-bottom: 8px; }
+.muted { color: var(--muted); }
+.notice {
+  margin: 24px 0 0;
+  padding: 12px 16px;
+  max-width: none;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-left: 4px solid var(--notice);
+  border-radius: 4px;
+}
+.card {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+}
+.card p { margin: 0; font-size: 14px; color: var(--muted); }
+.headline, .facts, .plots {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.headline { margin-top: 24px; }
+.headline .value { font-size: 36px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.headline .card:first-child .value { font-size: 52px; line-height: 1.1; }
+.plots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+figure { margin: 0; }
+.plot svg { display: block; width: 100%; height: auto; margin: 8px 0 -8px; }
+.plot text { font-family: inherit !important; }
+dl { margin: 12px 0 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px 12px; font-size: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--muted); font-weight: 600; }
+tbody th { font-weight: 400; }
+tbody th[scope="rowgroup"] { padding-top: 16px; font-weight: 600; }
+@media print {
+  body { background: none; font-size: 11pt; }
+  main { max-width: none; padding: 0; }
+  .card, .notice, tbody, li { break-inside: avoid; }
+  h2 { break-after: avoid; }
+  .headline { grid-template-columns: repeat(3, 1fr); }
+  .plots { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Robustness report: {{ result.detector.name }}</h1>
+<p class="muted">{{ created_at }}</p>
+</header>
+
+{% if result.dataset.subset_seed is not none %}
+<p class="notice" role="note"><strong>Measured on a subset of {{ result.dataset.image_count }} images.</strong> Small subsets overestimate mAP on average, so these values are not the COCO mAP of this model. Compare models only when they were measured on the same subset.</p>
+{% endif %}
+
+<section class="headline" aria-label="Headline results">
+<div class="card">
+<h3>Relative performance (rPC)</h3>
+<p class="value">{{ score.rpc | percent }}</p>
+<p>Average share of the clean mAP that the detector keeps on corrupted images. 100% means no loss.</p>
+</div>
+<div class="card">
+<h3>Mean performance (mPC)</h3>
+<p class="value">{{ score.mpc | points }}</p>
+<p>Average mAP on corrupted images. It shows the absolute level, which a ratio alone hides.</p>
+</div>
+<div class="card">
+<h3>Clean mAP</h3>
+<p class="value">{{ result.clean.map | points }}</p>
+<p>mAP on the same images without corruption. This is the reference for rPC.</p>
+</div>
+</section>
+<p class="muted" style="margin-top: 12px">mAP is the COCO box metric averaged over IoU thresholds from 0.50 to 0.95. All mAP values are on a scale from 0 to 100.</p>
+
+<section>
+<h2>mAP by corruption severity</h2>
+<p class="muted">The blue line with markers is the named corruption.{% if plots | length > 1 %} Gray lines are the other corruptions, for comparison.{% endif %} All values are listed in the table below.</p>
+<div class="plots">
+{% for corruption, plot in plots.items() %}
+<figure class="card">
+<figcaption>
+<h3>{{ corruption }}</h3>
+<p>Keeps {{ score.per_corruption[corruption] | percent }} of the clean mAP on average</p>
+</figcaption>
+<div class="plot" role="img" aria-label="mAP under {{ corruption }}: clean {{ result.clean.map | points }}{% for condition in conditions[corruption] %}, severity {{ condition.severity }} {{ condition.metrics.map | points }}{% endfor %}">
+{{ plot }}
+</div>
+</figure>
+{% endfor %}
+</div>
+</section>
+
+<section>
+<h2>All conditions</h2>
+<table>
+<thead>
+<tr><th scope="col">Severity</th><th scope="col">mAP</th><th scope="col">mAP50</th><th scope="col">Retained mAP</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Clean</th><td>{{ result.clean.map | points }}</td><td>{{ result.clean.map_50 | points }}</td><td>{{ 1.0 | percent }}</td></tr>
+</tbody>
+{% for corruption, results in conditions.items() %}
+<tbody>
+<tr><th colspan="4" scope="rowgroup">{{ corruption }}</th></tr>
+{% for condition in results %}
+<tr><th scope="row">{{ condition.severity }}</th><td>{{ condition.metrics.map | points }}</td><td>{{ condition.metrics.map_50 | points }}</td><td>{{ score.retained[corruption][condition.severity] | percent }}</td></tr>
+{% endfor %}
+</tbody>
+{% endfor %}
+</table>
+</section>
+
+<section>
+<h2>Detector and dataset</h2>
+<div class="facts">
+<div class="card">
+<h3>Detector</h3>
+<dl>
+<dt>Model</dt><dd>{{ result.detector.name }}</dd>
+<dt>Weights</dt><dd>{{ result.detector.weights }}</dd>
+<dt>Device</dt><dd>{{ result.detector.device }}</dd>
+<dt>Score threshold</dt><dd>{{ result.detector.score_threshold }}</dd>
+<dt>Max detections</dt><dd>{{ result.detector.max_detections }}</dd>
+<dt>Published mAP</dt><dd>{{ result.detector.published_map | points }}{% if result.detector.published_map is not none and result.dataset.subset_seed is not none %} (full dataset, not comparable with the subset){% endif %}</dd>
+</dl>
+</div>
+<div class="card">
+<h3>Dataset</h3>
+<dl>
+<dt>Name</dt><dd>{{ result.dataset.name }}</dd>
+<dt>Images</dt><dd>{{ result.dataset.image_count }} ({{ "full set" if result.dataset.subset_seed is none else "subset" }})</dd>
+<dt>Corruptions</dt><dd>{{ conditions | length }}</dd>
+<dt>Severities</dt><dd>{{ severities | join(", ") }}</dd>
+</dl>
+</div>
+<div class="card">
+<h3>Clean accuracy in detail</h3>
+<dl>
+<dt>mAP50</dt><dd>{{ result.clean.map_50 | points }}</dd>
+<dt>mAP75</dt><dd>{{ result.clean.map_75 | points }}</dd>
+<dt>Small objects</dt><dd>{{ result.clean.map_small | points }}</dd>
+<dt>Medium objects</dt><dd>{{ result.clean.map_medium | points }}</dd>
+<dt>Large objects</dt><dd>{{ result.clean.map_large | points }}</dd>
+</dl>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Limitations</h2>
+<ul>
+<li><strong>This is not a safety certification.</strong> The scores describe one detector on one dataset. They do not show that a system is safe to use.</li>
+<li><strong>Synthetic corruptions are not real conditions.</strong> Good results here do not prove that the detector works in real fog, at night or with a dirty lens.</li>
+{% if result.dataset.subset_seed is not none %}
+<li><strong>The images are a subset.</strong> Small subsets overestimate mAP on average, and the result is not the COCO mAP. Compare models only on the same subset.</li>
+{% else %}
+<li><strong>Compare models only on the same images.</strong> Results from a subset of the dataset are not comparable with this report, because small subsets overestimate mAP on average.</li>
+{% endif %}
+<li><strong>Scores depend on the chosen corruptions and severities.</strong> rPC and mPC are comparable only between runs that used the same ones.</li>
+<li><strong>A high rPC does not mean an accurate detector.</strong> A weak detector can keep a large share of a low mAP. Read rPC together with mPC and clean mAP.</li>
+</ul>
+</section>
+
+<section>
+<h2>Reproducibility</h2>
+<div class="card">
+<dl style="margin-top: 0">
+<dt>Created</dt><dd>{{ created_at }}</dd>
+<dt>detector-robustness-lab</dt><dd>{{ result.tool_version }}</dd>
+<dt>Result schema version</dt><dd>{{ result.schema_version }}</dd>
+<dt>Corruption seed</dt><dd>{{ result.corruption_seed }}</dd>
+<dt>Subset seed</dt><dd>{{ "none, full set" if result.dataset.subset_seed is none else result.dataset.subset_seed }}</dd>
+<dt>Annotations SHA-256</dt><dd>{{ result.dataset.annotations_sha256 }}</dd>
+<dt>Detector library version</dt><dd>{{ result.detector.library_version }}</dd>
+{% for library, version in result.library_versions | dictsort %}
+<dt>{{ library }}</dt><dd>{{ version }}</dd>
+{% endfor %}
+</dl>
+</div>
+<p class="muted" style="margin-top: 12px">rPC and mPC follow Michaelis et al., “Benchmarking Robustness in Object Detection: Autonomous Driving when Winter is Coming”, 2019, arXiv:1907.07484.</p>
+</section>
+</main>
+</body>
+</html>

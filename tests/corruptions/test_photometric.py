@@ -41,3 +41,34 @@ def test_brightness_of_known_pixels(
     result = corrupt(image, "brightness", 2, seed=0, image_id=1)
 
     assert tuple(result[0, 0].tolist()) == expected
+
+
+@pytest.mark.parametrize(
+    ("severity", "expected"),
+    [
+        (1, (0, 44, 92, 188)),
+        (2, (0, 30, 66, 137)),
+        (3, (0, 19, 46, 99)),
+        (4, (0, 11, 31, 71)),
+        (5, (0, 5, 19, 49)),
+    ],
+)
+def test_darkness_halves_linear_light_per_severity(
+    severity: int, expected: tuple[int, ...]
+) -> None:
+    image = np.repeat(np.array([[0, 64, 128, 255]], dtype=np.uint8)[..., np.newaxis], 3, axis=2)
+
+    result = corrupt(image, "darkness", severity, seed=0, image_id=1)
+
+    assert result[0, :, 0].tolist() == list(expected)
+    assert np.all(np.ptp(result, axis=2) == 0)
+
+
+def test_darkness_never_brightens_and_keeps_level_order() -> None:
+    levels = np.arange(256, dtype=np.uint8)
+    image = np.stack([levels, levels, levels], axis=1)[np.newaxis]
+
+    for severity in SEVERITIES:
+        result = corrupt(image, "darkness", severity, seed=0, image_id=1)
+        assert np.all(result <= image)
+        assert np.all(np.diff(result[0, :, 0].astype(int)) >= 0)

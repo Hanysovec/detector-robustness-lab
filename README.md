@@ -2,52 +2,100 @@
 
 Stress-test object detectors against image corruptions and report how much accuracy they keep.
 
-> Status: early development. No usable release yet.
+`drlab` corrupts COCO val2017 images with noise, blur, brightness changes and JPEG compression at five severities, runs a detector on them and writes a JSON result and an HTML report. It is meant for people who work on perception, for example in automotive, and for ML researchers.
 
-The goal of v0.1.0 is one working vertical slice: corrupt COCO val2017 images at several severities, evaluate a detector on them, and produce a JSON and HTML robustness report.
+> **Status:** early development, before v0.1.0. Options and file formats may still change.
+
+![Robustness report of YOLO26n: rPC 61.3%, mPC 26.2, clean mAP 42.7, and one plot per corruption showing mAP falling with severity](docs/images/report_yolo26n.png)
+
+## Quickstart
+
+You need [uv](https://docs.astral.sh/uv/), about 3 GB of disk space and a clone of this repository.
+
+```bash
+uv run drlab download-data && uv run drlab run
+```
+
+This downloads COCO val2017 (about 1.1 GB), evaluates a torchvision Faster R-CNN on 1000 images under 20 corrupted conditions and prints the path of the HTML report. The evaluation takes about 27 minutes on a MacBook Air M5. An interrupted run continues where it stopped.
+
+## Example results
+
+Measured on the committed subset of 1000 images, on a MacBook Air M5 with MPS:
+
+| | Faster R-CNN MobileNetV3 | YOLO26n |
+|---|---|---|
+| Clean mAP | 35.5 | **42.7** |
+| mPC, mean mAP on corrupted images | 23.4 | **26.2** |
+| rPC, share of clean mAP kept | **65.8%** | 61.3% |
+| Kept under Gaussian noise | **47.6%** | 37.4% |
+| Kept under Gaussian blur | 56.7% | **65.8%** |
+| Kept under brightness | 90.6% | **93.4%** |
+| Kept under JPEG compression | **68.1%** | 48.5% |
+| Run time | 27 min | 7 min |
+
+YOLO26n is more accurate on average even on corrupted images, but it loses a larger share of its accuracy, mainly to noise and JPEG compression. This is why the report always shows rPC together with mPC. The formulas are in [Robustness score](docs/ROBUSTNESS_SCORE.md).
+
+**These values are not the COCO mAP of the models.** Small subsets overestimate mAP on average, see [D-013](docs/DECISIONS.md).
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `drlab download-data` | Download COCO val2017, or verify the files already in `data/` |
+| `drlab make-subset` | Select a reproducible subset of image IDs |
+| `drlab baseline` | Evaluate a detector on clean images and compare it with its published mAP |
+| `drlab run` | Run the full robustness evaluation and write the report |
+| `drlab report` | Render the HTML report again from `result.json` |
+
+Run them with `uv run`, for example `uv run drlab run --help`. Results are written to `results/`.
+
+`drlab run` reads an optional YAML file, and command line options override it:
+
+```bash
+uv run drlab run --config configs/default.yaml --seed 1
+```
+
+Use `--full` to evaluate all 5000 images.
+
+## Detectors
+
+Detectors are named `<adapter>:<model>`.
+
+- **`torchvision:<model>`** is installed by default and supports the torchvision detectors trained on all COCO classes, for example `torchvision:fasterrcnn_resnet50_fpn_v2`.
+- **`ultralytics:<model>`** supports YOLO models and needs an optional dependency licensed under **AGPL-3.0**. Check whether that license suits your use. The adapter turns off Ultralytics usage statistics.
+
+```bash
+uv run --extra ultralytics drlab run --detector ultralytics:yolo26n
+```
+
+Another library can be added with an adapter that implements the `Detector` protocol in [`types.py`](src/detector_robustness_lab/types.py) and an entry in the adapter registry. Check a new adapter with `drlab baseline --full`.
+
+## Limitations
+
+- **The score is not a safety certification.** It describes one detector on one dataset.
+- **The corruptions are synthetic.** Good results do not prove that a detector works in real fog, at night or with a dirty lens.
+- **Brightness only makes images brighter.** Darkness is not covered yet.
+- **Scores are comparable only between runs with the same images, corruptions, severities and seed.** They are not comparable with published COCO-C results.
+- **There is no uncertainty estimate.** Small differences between models may be chance.
+
+## Data and licenses
+
+COCO annotations are licensed under CC BY 4.0. The images belong to their authors, and many of them do not allow commercial use. This repository contains only image IDs, no images, annotations or model weights.
+
+This project has no license yet. Dependencies and their licenses are listed in [DEPENDENCIES.md](docs/DEPENDENCIES.md).
 
 ## Development
-
-Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
 uv run pre-commit install
-uv run drlab --version
-```
-
-Run the checks:
-
-```bash
 uv run ruff check
 uv run ruff format --check
 uv run mypy
 uv run pytest
 ```
 
-## Data
-
-```bash
-uv run drlab download-data
-uv run drlab make-subset
-```
-
-`download-data` fetches COCO val2017 (about 1.1 GB) into `data/`, or verifies the files if they are already there. `make-subset` selects 1000 images with a fixed seed. The resulting list of image IDs is committed in `manifests/`.
-
-## Baseline
-
-```bash
-uv run drlab baseline
-uv run drlab baseline --full
-uv run --extra ultralytics drlab baseline --detector ultralytics:yolo26n
-```
-
-`baseline` evaluates a detector on clean images and compares the result with its published mAP. The default uses the 1000-image subset, where mAP is only approximate and tends to be too high. `--full` uses all 5000 images. Ultralytics is an optional dependency licensed under AGPL-3.0.
-
-## Documentation
-
-- [Design decisions](docs/DECISIONS.md)
-- [Dependencies and licenses](docs/DEPENDENCIES.md)
+Design decisions are recorded in [DECISIONS.md](docs/DECISIONS.md).
 
 ## Author
 

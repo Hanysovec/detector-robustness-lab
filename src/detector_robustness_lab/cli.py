@@ -12,8 +12,10 @@ from detector_robustness_lab.datasets import download, subset
 from detector_robustness_lab.datasets.errors import DatasetError
 from detector_robustness_lab.evaluation import baseline as baseline_evaluation
 from detector_robustness_lab.reporting.html import write_report
+from detector_robustness_lab.robustness.comparison import ComparisonError, compare_results
 from detector_robustness_lab.robustness.results import ResultError, read_result, write_result
 from detector_robustness_lab.robustness.runner import run_robustness
+from detector_robustness_lab.robustness.samples import SamplesError
 from detector_robustness_lab.robustness.score import ScoreError
 from detector_robustness_lab.robustness.uncertainty import VALIDATED_IMAGES, Interval
 from detector_robustness_lab.types import DetectorError
@@ -23,10 +25,12 @@ app = typer.Typer(name="drlab", no_args_is_help=True)
 DataDir = Annotated[Path, typer.Option(help="Directory with the COCO dataset.")]
 
 _EXPECTED_ERRORS = (
+    ComparisonError,
     ConfigError,
     DatasetError,
     DetectorError,
     ResultError,
+    SamplesError,
     ScoreError,
     OSError,
 )
@@ -200,6 +204,31 @@ def report(
     with _report_errors():
         write_report(read_result(result), path)
     typer.echo(f"Report: {path}")
+
+
+@app.command(help="Compare two detectors measured on the same images.")
+def compare(
+    first: Annotated[Path, typer.Argument(help="Path to result.json of detector A.")],
+    second: Annotated[Path, typer.Argument(help="Path to result.json of detector B.")],
+) -> None:
+    with _report_errors():
+        comparison = compare_results(first, second)
+    interval = f"{comparison.confidence:.0%} interval"
+    typer.echo(f"A:      {comparison.first.detector.name}")
+    typer.echo(f"B:      {comparison.second.detector.name}")
+    typer.echo(f"Images: {comparison.first.dataset.image_count}")
+    typer.echo("")
+    typer.echo(f"{'':<18}{'A':>8}{'B':>8}{'A - B':>8}{interval:>18}  Higher")
+    for row in comparison.differences:
+        bounds = f"[{100 * row.low:+.1f}, {100 * row.high:+.1f}]"
+        typer.echo(
+            f"{row.name:<18}{100 * row.first:>8.1f}{100 * row.second:>8.1f}"
+            f"{100 * row.value:>+8.1f}{bounds:>18}  {row.higher or 'unclear'}"
+        )
+    typer.echo("")
+    typer.echo("Corruptions show the share of the clean mAP that is kept, in percent.")
+    for note in comparison.notes:
+        typer.echo(f"Note: {note}")
 
 
 def _interval(interval: Interval | None) -> str:

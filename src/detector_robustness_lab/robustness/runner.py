@@ -30,6 +30,12 @@ from detector_robustness_lab.robustness.results import (
     RobustnessResult,
     score_conditions,
 )
+from detector_robustness_lab.robustness.samples import (
+    FILE_NAME,
+    BootstrapSamples,
+    save_samples,
+    weights_sha256,
+)
 from detector_robustness_lab.robustness.score import ScoreError
 from detector_robustness_lab.robustness.uncertainty import (
     BOOTSTRAP_SAMPLES,
@@ -110,12 +116,18 @@ def run_robustness(
     corrupted_samples: dict[str, dict[int, NDArray[np.float64]]] = {}
     for name in config.corruptions:
         for severity in config.severities:
-            metrics, samples = evaluate(
+            metrics, condition_samples = evaluate(
                 f"{name}_{severity}",
                 partial(_corrupt_image, name=name, severity=severity, seed=config.seed),
             )
             conditions.append(ConditionResult(corruption=name, severity=severity, metrics=metrics))
-            corrupted_samples.setdefault(name, {})[severity] = samples
+            corrupted_samples.setdefault(name, {})[severity] = condition_samples
+    samples = BootstrapSamples(
+        image_ids=tuple(sorted(image_ids)),
+        weights_sha256=weights_sha256(image_weights),
+        clean=clean_samples,
+        corrupted=corrupted_samples,
+    )
     result = RobustnessResult(
         tool_version=__version__,
         created_at=datetime.now(UTC),
@@ -125,10 +137,9 @@ def run_robustness(
         library_versions=library_versions(),
         clean=clean,
         conditions=tuple(conditions),
-        uncertainty=estimate_uncertainty(
-            clean.map, score_conditions(clean, conditions), clean_samples, corrupted_samples
-        ),
+        uncertainty=estimate_uncertainty(clean.map, score_conditions(clean, conditions), samples),
     )
+    save_samples(samples, directory / FILE_NAME)
     return result, directory
 
 

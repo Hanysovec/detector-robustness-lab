@@ -15,6 +15,7 @@ from detector_robustness_lab.reporting.html import write_report
 from detector_robustness_lab.robustness.results import ResultError, read_result, write_result
 from detector_robustness_lab.robustness.runner import run_robustness
 from detector_robustness_lab.robustness.score import ScoreError
+from detector_robustness_lab.robustness.uncertainty import Interval
 from detector_robustness_lab.types import DetectorError
 
 app = typer.Typer(name="drlab", no_args_is_help=True)
@@ -167,16 +168,21 @@ def run(
         loaded = load_detector(settings.detector, settings.device, settings.weights_dir)
         result, directory = run_robustness(loaded, settings, images, selected, fresh)
         score = result.score
+        uncertainty = result.uncertainty
         write_result(result, directory / "result.json")
         write_report(result, directory / "report.html")
 
     typer.echo(f"Detector:  {loaded.info.name} on {loaded.info.device}")
     typer.echo(f"Images:    {len(images)}")
-    typer.echo(f"Clean mAP: {result.clean.map:.2%}")
-    typer.echo(f"mPC:       {score.mpc:.2%}")
-    typer.echo(f"rPC:       {score.rpc:.2%}")
+    if uncertainty:
+        typer.echo(f"Intervals: {uncertainty.confidence:.0%} confidence, in brackets")
+    clean_interval = _interval(uncertainty.clean_map if uncertainty else None)
+    typer.echo(f"Clean mAP: {result.clean.map:.2%}{clean_interval}")
+    typer.echo(f"mPC:       {score.mpc:.2%}{_interval(uncertainty.mpc if uncertainty else None)}")
+    typer.echo(f"rPC:       {score.rpc:.2%}{_interval(uncertainty.rpc if uncertainty else None)}")
     for name, retained in score.per_corruption.items():
-        typer.echo(f"  {name:<18}{retained:.2%}")
+        interval = _interval(uncertainty.per_corruption[name] if uncertainty else None)
+        typer.echo(f"  {name:<18}{retained:.2%}{interval}")
     typer.echo(f"Report:    {directory / 'report.html'}")
 
 
@@ -191,3 +197,7 @@ def report(
     with _report_errors():
         write_report(read_result(result), path)
     typer.echo(f"Report: {path}")
+
+
+def _interval(interval: Interval | None) -> str:
+    return f" [{interval.low:.2%}, {interval.high:.2%}]" if interval else ""

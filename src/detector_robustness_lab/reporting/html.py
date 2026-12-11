@@ -6,6 +6,9 @@ from markupsafe import Markup
 
 from detector_robustness_lab.reporting.plots import degradation_plots
 from detector_robustness_lab.robustness.results import ConditionResult, RobustnessResult
+from detector_robustness_lab.robustness.uncertainty import Interval
+
+VALIDATED_IMAGES = 1000
 
 
 def render_report(result: RobustnessResult) -> str:
@@ -30,9 +33,14 @@ def render_report(result: RobustnessResult) -> str:
     )
     environment.filters["points"] = _points
     environment.filters["percent"] = _percent
+    environment.filters["points_interval"] = _points_interval
+    environment.filters["percent_interval"] = _percent_interval
     return environment.get_template("report.html.jinja").render(
         result=result,
         score=score,
+        uncertainty=result.uncertainty,
+        confidence=f"{result.uncertainty.confidence:.0%}" if result.uncertainty else None,
+        validated_images=VALIDATED_IMAGES,
         created_at=result.created_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         conditions=conditions,
         plots={corruption: Markup(svg) for corruption, svg in plots.items()},
@@ -52,3 +60,11 @@ def _points(value: float | None) -> str:
 
 def _percent(value: float) -> str:
     return f"{100 * value:.1f}%"
+
+
+def _points_interval(interval: Interval) -> str:
+    return f"{_points(interval.low)} to {_points(interval.high)}"
+
+
+def _percent_interval(interval: Interval) -> str:
+    return f"{_percent(interval.low)} to {_percent(interval.high)}"

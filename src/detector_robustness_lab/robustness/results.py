@@ -1,4 +1,5 @@
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal, Self
 
@@ -14,6 +15,7 @@ from pydantic import (
 
 from detector_robustness_lab.evaluation.coco_eval import CocoMetrics
 from detector_robustness_lab.robustness.score import RobustnessScore, ScoreError, compute_score
+from detector_robustness_lab.robustness.uncertainty import Uncertainty
 from detector_robustness_lab.types import DetectorInfo
 
 SCORE_KEY = "score"
@@ -43,7 +45,7 @@ class DatasetInfo(BaseModel):
 class RobustnessResult(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 2
     tool_version: str
     created_at: AwareDatetime
     detector: DetectorInfo
@@ -52,6 +54,7 @@ class RobustnessResult(BaseModel):
     library_versions: dict[str, str]
     clean: CocoMetrics
     conditions: tuple[ConditionResult, ...]
+    uncertainty: Uncertainty | None = None
 
     @model_validator(mode="after")
     def _check_conditions(self) -> Self:
@@ -73,15 +76,23 @@ class RobustnessResult(BaseModel):
                     "every corruption needs the same severities, but "
                     f"{first} has {sorted(expected)} and {corruption} has {sorted(found)}"
                 )
+        if self.uncertainty is not None:
+            covered = {name: set(found) for name, found in self.uncertainty.retained.items()}
+            if covered != severities or set(self.uncertainty.per_corruption) != set(severities):
+                raise ValueError("the uncertainty does not cover the same conditions")
         return self
 
     @property
     def score(self) -> RobustnessScore:
-        corrupted_map: dict[str, dict[int, float]] = {}
-        for condition in self.conditions:
-            by_severity = corrupted_map.setdefault(condition.corruption, {})
-            by_severity[condition.severity] = condition.metrics.map
-        return compute_score(self.clean.map, corrupted_map)
+        return score_conditions(self.clean, self.conditions)
+
+
+def score_conditions(clean: CocoMetrics, conditions: Sequence[ConditionResult]) -> RobustnessScore:
+    corrupted_map: dict[str, dict[int, float]] = {}
+    for condition in conditions:
+        by_severity = corrupted_map.setdefault(condition.corruption, {})
+        by_severity[condition.severity] = condition.metrics.map
+    return compute_score(clean.map, corrupted_map)
 
 
 def write_result(result: RobustnessResult, path: Path) -> None:

@@ -60,7 +60,7 @@ def test_run_scores_caches_and_reports(
     first = CliRunner().invoke(cli.app, args)
 
     assert first.exit_code == 0, first.output
-    assert "rPC:       75.00%" in first.stdout
+    assert "rPC:       75.00% [75.00%, 75.00%]" in first.stdout
     assert detector.calls == 5
     (directory,) = results.iterdir()
     assert {p.name for p in directory.iterdir()} == {"predictions", "report.html", "result.json"}

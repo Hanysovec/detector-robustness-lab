@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
+## Unreleased
+
+### Added
+
+- Two corruptions: `darkness`, an exposure loss of 1 to 5 stops, and `fog` with ImageNet-C parameters.
+
+### Changed
+
+- Both are part of the default run, so it has 30 corrupted conditions instead of 20 and takes about 1.5 to 1.8 times as long.
+- **Default rPC and mPC are not comparable with 0.1.0.** To reproduce the old set, list its four corruptions in the configuration file. Their results have not changed.
+
 ## 0.1.0 - 2026-12-10
 
 First version: a complete robustness run from the dataset to the report.

@@ -5,6 +5,8 @@ corruptions:
   - gaussian_noise
   - gaussian_blur
   - brightness
+  - darkness
+  - fog
   - jpeg_compression
 severities: [1, 2, 3, 4, 5]
 seed: 0

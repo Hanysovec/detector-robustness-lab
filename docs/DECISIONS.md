@@ -38,18 +38,26 @@ Keeping it optional does not remove the AGPL obligations for someone who install
 - `imagecorruptions` had its last PyPI release in December 2020, has an open `TypeError` report (issue 30) and draws noise from the global `np.random` state.
 - `albumentations` is archived, and its successor AlbumentationsX is AGPL-3.0.
 
-Severity parameters follow ImageNet-C (Hendrycks and Dietterich, 2019). They are fixed in advance and are not tuned on val2017. The values were checked against `corruptions.py` in `bethgelab/imagecorruptions` on 2026-12-10. The code is written from these parameters, not copied.
+Severity parameters follow ImageNet-C (Hendrycks and Dietterich, 2019), except for `darkness`, see [D-016](#d-016-darkness-is-an-exposure-loss-in-stops). They are fixed in advance and are not tuned on val2017. The values were checked against `corruptions.py` in `bethgelab/imagecorruptions` on 2026-12-10. The code is written from these parameters, not copied.
 
 | Corruption | Parameter | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
 | `gaussian_noise` | standard deviation, pixel range 0 to 1 | 0.08 | 0.12 | 0.18 | 0.26 | 0.38 |
 | `gaussian_blur` | sigma in pixels | 1 | 2 | 3 | 4 | 6 |
 | `brightness` | added to the HSV value, range 0 to 1 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 |
+| `darkness` | exposure loss in photographic stops | 1 | 2 | 3 | 4 | 5 |
+| `fog` | fog strength; roughness decay per level | 1.5; 2 | 2; 2 | 2.5; 1.7 | 2.5; 1.5 | 3; 1.4 |
 | `jpeg_compression` | Pillow quality, 4:2:0 subsampling | 25 | 18 | 15 | 10 | 7 |
 
 Results are rounded to `uint8`, while `imagecorruptions` truncates them. Outputs are therefore close to that package but not identical.
 
-Each noise seed is the SHA-256 digest of `seed:image_id:corruption:severity`, used as an integer seed for a local PCG64 generator. Results do not depend on processing order or batch size, and the global `np.random` state is not used. NumPy does not guarantee identical random streams across its versions, so exact reproduction needs the locked version.
+Fog adds one grey plasma fractal (diamond-square algorithm) to the image and rescales the result to the original maximum. Three properties are easy to get wrong or to misread:
+
+- The random displacement shrinks by the **square** of the decay at each level, as in ImageNet-C. The textbook version divides by the decay itself.
+- The map side is the smallest power of two that covers the image, as in `imagecorruptions`, and the top left part is used. ImageNet-C has a fixed map of 256 pixels.
+- Every image and severity has its own pattern. A single image can therefore have less fog at a higher severity. The order holds on average.
+
+Each seed for noise and fog is the SHA-256 digest of `seed:image_id:corruption:severity`, used as an integer seed for a local PCG64 generator. Results do not depend on processing order or batch size, and the global `np.random` state is not used. NumPy does not guarantee identical random streams across its versions, so exact reproduction needs the locked version.
 
 ## D-004: pycocotools computes mAP
 
@@ -77,15 +85,15 @@ Formulas, a worked example and limits are in [ROBUSTNESS_SCORE.md](ROBUSTNESS_SC
 
 Image IDs are ordered by `sha256(seed:id)` and the first N are used. The selection does not depend on library versions, and smaller subsets are contained in larger ones.
 
-The size is a compromise between class coverage and run time. One robustness run evaluates every image 21 times: once clean, then 4 corruptions at 5 severities.
+The size is a compromise between class coverage and run time. One robustness run evaluates every image 31 times: once clean, then 6 corruptions at 5 severities.
 
 | Images | Classes in fewer than 5 images | Classes in fewer than 10 images | Estimated run time |
 |---|---|---|---|
-| 300 | 20 of 80 | 55 of 80 | 9 min |
-| 500 | 8 | 27 | 16 min |
-| **1000** | **3** | **7** | **31 min** |
-| 2000 | 0 | 2 | 63 min |
-| 5000 | 0 | 2 | 157 min |
+| 300 | 20 of 80 | 55 of 80 | 14 min |
+| 500 | 8 | 27 | 23 min |
+| **1000** | **3** | **7** | **47 min** |
+| 2000 | 0 | 2 | 93 min |
+| 5000 | 0 | 2 | 233 min |
 
 Run time is extrapolated from inference alone with `fasterrcnn_mobilenet_v3_large_fpn` on a MacBook Air M5 with MPS: 11.1 images per second, measured on 60 images. Corruption and evaluation time is not included.
 
@@ -117,11 +125,12 @@ Reasons for Apache-2.0:
 
 - The target audience includes companies, for which a permissive license with a patent grant is easier to accept.
 - All direct runtime dependencies have permissive licenses. Ultralytics is the only exception and it is optional.
-- The corruption code is written from published parameters, so no upstream notices have to be kept.
+- The corruption code is written from published parameters and descriptions of the algorithms, not copied. Fog needs one more check, see below.
 
 Points to settle before publishing:
 
 - **Ultralytics:** the adapter calls Ultralytics functions and overrides one of its methods. The FSF considers plug-ins that share data structures with a program to form one combined work. Someone who distributes or hosts this project together with Ultralytics should therefore expect AGPL-3.0 terms for the combination, or needs an Ultralytics Enterprise License. The project's own code can still be offered under Apache-2.0. This is an interpretation, not legal advice.
+- **Origin of the fog algorithm:** the fractal in ImageNet-C and `imagecorruptions` (both Apache-2.0) is marked as a modification of `FLHerne/mapgen`, which is GPL-2.0. The code here was written from a description of the algorithm and then checked against `imagecorruptions`. Diamond-square itself is a published algorithm (Fournier, Fussell and Carpenter, 1982). If this is not enough for the chosen license, the fractal can be replaced by another noise field, which changes the fog results.
 - **Ownership:** if the project becomes part of a thesis, coursework or employment, the rules of the university or employer apply as well.
 - **Model weights:** torchvision states that its pre-trained models may carry terms derived from their training data. Weights are not distributed with the project.
 
@@ -202,7 +211,7 @@ The directory name contains a hash of the tool version, detector, dataset, image
 
 ## D-015: The 1000-image subset stays the default for robustness runs
 
-**Date:** 2026-12-10. **Status:** accepted.
+**Date:** 2026-12-10. **Status:** accepted. Measured with the four corruptions of v0.1.0.
 
 A full run of `yolo26n` on all 5000 images gave clean mAP 40.72, mPC 24.33 and rPC 59.75%. Its cached predictions were then scored on subsets from 30 seeds. Deviations are in points relative to the full run:
 
@@ -213,7 +222,29 @@ A full run of `yolo26n` on all 5000 images gave clean mAP 40.72, mPC 24.33 and r
 | 2000 | +0.5 | 0.4 | 1.7 | +0.6 | +0.6 |
 
 - **rPC is less affected than mAP**, because the overestimate partly cancels out in the ratio.
-- **The committed subset (seed 0)** gives an rPC of 61.28%, which is 1.5 points too high.
+- **The committed subset (seed 0)** gives an rPC of 61.28%, which is 1.5 points too high. With darkness and fog it is 71.62% against 70.55%, 1.1 points too high. The other subsets were not measured again.
 - **Rule of thumb:** an rPC difference of about 2 points or less between two models on the subset should be confirmed with `--full`.
 
 The measurement covers one model only. The subsets are drawn from the same 5000 images, so the numbers do not describe the uncertainty of val2017 itself.
+
+## D-016: Darkness is an exposure loss in stops
+
+**Date:** 2026-12-11. **Status:** accepted, implemented.
+
+ImageNet-C has no darkness, and no established COCO benchmark for it with five fixed severities was found. `darkness` decodes sRGB to linear light, divides it by `2^severity` and encodes it again. Severity `k` is therefore an underexposure of `k` photographic stops.
+
+| Input level | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| 255 | 188 | 137 | 99 | 71 | 49 |
+| 128 | 92 | 66 | 46 | 31 | 19 |
+
+| Alternative | Reason against it |
+|---|---|
+| Low light from 3D Common Corruptions, also used by RoboDepth | Squares gamma-encoded values, stretches each image by its own range and mixes in noise. The code has a non-commercial license. |
+| HSV value reduced by 0.1 to 0.5, the reverse of `brightness` | Clips dark regions to black, which underexposure does not do |
+
+Scaling linear light has a precedent in AegisBench (2026), which reports its levels in stops. The grid from 1 to 5 stops is a choice of this project, not a published one. It was fixed before the first evaluation.
+
+**Result:** darkness is the mildest corruption for both tested models. `yolo26n` keeps 96.25% of its mAP on all 5000 images, and 89.8% at severity 5. The severities were not changed afterwards, because tuning them on val2017 would make the score depend on the tested models.
+
+**Limits:** this is underexposure, not night. There is no sensor noise, point light, colour shift or motion blur, so a good value does not show that a detector works at night. Severities are not equally difficult across corruptions.

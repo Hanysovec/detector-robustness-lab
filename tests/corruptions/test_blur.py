@@ -86,3 +86,25 @@ def test_motion_blur_keeps_flat_images_up_to_the_border(shape: tuple[int, int, i
     image = np.full(shape, 200, dtype=np.uint8)
 
     np.testing.assert_array_equal(corrupt(image, "motion_blur", 5, seed=0, image_id=1), image)
+
+
+def test_motion_blur_repeats_the_nearest_edge_pixel() -> None:
+    image = np.zeros((101, 101, 3), dtype=np.uint8)
+    image[:, 0] = 255
+
+    for image_id in range(20):
+        result = corrupt(image, "motion_blur", 5, seed=0, image_id=image_id)
+        assert np.all(result[:, 0] > 100)
+        assert np.all(result[:, -1] == 0)
+
+
+def test_motion_blur_streak_is_stable_across_releases() -> None:
+    image = np.zeros((81, 81, 3), dtype=np.uint8)
+    image[40, 40] = 255
+    peaks = []
+    for image_id in range(4):
+        result = corrupt(image, "motion_blur", 5, seed=0, image_id=image_id)[..., 0]
+        row, column = np.unravel_index(np.argmax(result), result.shape)
+        peaks.append((int(row), int(column)))
+
+    assert peaks == [(43, 46), (40, 46), (34, 49), (38, 50)]

@@ -55,6 +55,4 @@ def test_black_is_lifted_only_by_read_noise() -> None:
 
     means = [np.mean(corrupt(black, "low_light", s, seed=0, image_id=1)) for s in SEVERITIES]
 
-    assert np.all(np.diff(means) > 0)
-    assert means[0] < 1
-    assert means[-1] < 10
+    assert means == pytest.approx([0.51, 1.05, 2.09, 4.0, 7.12], rel=0.05)

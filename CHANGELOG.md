@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
+## Unreleased
+
+### Added
+
+- 95% intervals for the clean mAP, mPC, rPC and all shares of kept mAP, in the command output, `result.json` and the report. The method was checked on 200 subsets of val2017, see [D-018](docs/DECISIONS.md).
+
+### Changed
+
+- The result file has schema version 2. Files of version 1 can still be read, but earlier versions of `drlab` cannot read the new files.
+- A run takes 1 to 2 minutes longer with 1000 images and about 6 minutes longer with all 5000.
+
 ## 0.2.0 - 2026-12-11
 
 Four new corruptions, including darkness and low light, and a first comparison with real photos.

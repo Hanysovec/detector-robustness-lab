@@ -65,7 +65,7 @@ The formulas are the same, but the protocol differs, so **the values are not com
 ## Limits
 
 - **A subset is not the COCO mAP.** Small subsets overestimate mAP on average, see [D-013](DECISIONS.md). Compare models only on the same images. With 1000 images and the four corruptions of v0.1.0, rPC of `yolo26n` was 0.8 points too high on average and at most 2.1 points off, see [D-015](DECISIONS.md).
-- **The choice of corruptions drives the result.** Scores are comparable only between runs with the same corruptions, severities and corruption seed. Adding darkness and fog raised rPC of `yolo26n` from 59.8% to 70.5% on all 5000 images, although the detector did not change.
+- **The choice of corruptions drives the result.** Scores are comparable only between runs with the same corruptions, severities and corruption seed. Going from the four corruptions of v0.1.0 to the current eight raised rPC of `yolo26n` from 59.8% to 67.9% on all 5000 images, although the detector did not change.
 - **There is no uncertainty estimate.** Small differences between two models may be chance.
 - **Synthetic corruptions do not prove real-world safety.** They approximate some effects of weather, sensors and motion, and do not cover others.
 - **The score is not a safety certification.** It says nothing about the system around the detector or about which objects were missed.

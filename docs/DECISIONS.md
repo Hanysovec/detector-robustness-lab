@@ -38,14 +38,16 @@ Keeping it optional does not remove the AGPL obligations for someone who install
 - `imagecorruptions` had its last PyPI release in December 2020, has an open `TypeError` report (issue 30) and draws noise from the global `np.random` state.
 - `albumentations` is archived, and its successor AlbumentationsX is AGPL-3.0.
 
-Severity parameters follow ImageNet-C (Hendrycks and Dietterich, 2019), except for `darkness`, see [D-016](#d-016-darkness-is-an-exposure-loss-in-stops). They are fixed in advance and are not tuned on val2017. The values were checked against `corruptions.py` in `bethgelab/imagecorruptions` on 2026-12-10. The code is written from these parameters, not copied.
+Severity parameters follow ImageNet-C (Hendrycks and Dietterich, 2019), except for `darkness` ([D-016](#d-016-darkness-is-an-exposure-loss-in-stops)) and `low_light` ([D-017](#d-017-night-is-covered-by-low-light-and-motion-blur)). They are fixed in advance and are not tuned on val2017. The values were checked against `corruptions.py` in `bethgelab/imagecorruptions` on 2026-12-10. The code is written from these parameters, not copied.
 
 | Corruption | Parameter | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
 | `gaussian_noise` | standard deviation, pixel range 0 to 1 | 0.08 | 0.12 | 0.18 | 0.26 | 0.38 |
 | `gaussian_blur` | sigma in pixels | 1 | 2 | 3 | 4 | 6 |
+| `motion_blur` | radius; sigma in pixels | 10; 3 | 15; 5 | 15; 8 | 15; 12 | 20; 15 |
 | `brightness` | added to the HSV value, range 0 to 1 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 |
 | `darkness` | exposure loss in photographic stops | 1 | 2 | 3 | 4 | 5 |
+| `low_light` | stops of light lost; stops restored by gain | 2; 1 | 4; 2 | 6; 3 | 8; 4 | 10; 5 |
 | `fog` | fog strength; roughness decay per level | 1.5; 2 | 2; 2 | 2.5; 1.7 | 2.5; 1.5 | 3; 1.4 |
 | `jpeg_compression` | Pillow quality, 4:2:0 subsampling | 25 | 18 | 15 | 10 | 7 |
 
@@ -57,7 +59,9 @@ Fog adds one grey plasma fractal (diamond-square algorithm) to the image and res
 - The map side is the smallest power of two that covers the image, as in `imagecorruptions`, and the top left part is used. ImageNet-C has a fixed map of 256 pixels.
 - Every image and severity has its own pattern. A single image can therefore have less fog at a higher severity. The order holds on average.
 
-Each seed for noise and fog is the SHA-256 digest of `seed:image_id:corruption:severity`, used as an integer seed for a local PCG64 generator. Results do not depend on processing order or batch size, and the global `np.random` state is not used. NumPy does not guarantee identical random streams across its versions, so exact reproduction needs the locked version.
+Motion blur is a streak with a one-sided Gaussian profile at a random angle of up to 45 degrees from horizontal. It differs from ImageNet-C in one point: the streak is **centred on its centroid**. The original also moves the image content, by 2, 4, 6, 9 and 11 pixels on average from severity 1 to 5. That is harmless for classification, but it moves objects away from their annotated boxes, so mAP would fall even for a perfect detector. As with fog, the order of severities holds on average, because every condition has its own angle.
+
+Each seed for random corruptions is the SHA-256 digest of `seed:image_id:corruption:severity`, used as an integer seed for a local PCG64 generator. Results do not depend on processing order or batch size, and the global `np.random` state is not used. NumPy does not guarantee identical random streams across its versions, so exact reproduction needs the locked version.
 
 ## D-004: pycocotools computes mAP
 
@@ -85,15 +89,15 @@ Formulas, a worked example and limits are in [ROBUSTNESS_SCORE.md](ROBUSTNESS_SC
 
 Image IDs are ordered by `sha256(seed:id)` and the first N are used. The selection does not depend on library versions, and smaller subsets are contained in larger ones.
 
-The size is a compromise between class coverage and run time. One robustness run evaluates every image 31 times: once clean, then 6 corruptions at 5 severities.
+The size is a compromise between class coverage and run time. One robustness run evaluates every image 41 times: once clean, then 8 corruptions at 5 severities.
 
 | Images | Classes in fewer than 5 images | Classes in fewer than 10 images | Estimated run time |
 |---|---|---|---|
-| 300 | 20 of 80 | 55 of 80 | 14 min |
-| 500 | 8 | 27 | 23 min |
-| **1000** | **3** | **7** | **47 min** |
-| 2000 | 0 | 2 | 93 min |
-| 5000 | 0 | 2 | 233 min |
+| 300 | 20 of 80 | 55 of 80 | 18 min |
+| 500 | 8 | 27 | 31 min |
+| **1000** | **3** | **7** | **62 min** |
+| 2000 | 0 | 2 | 123 min |
+| 5000 | 0 | 2 | 308 min |
 
 Run time is extrapolated from inference alone with `fasterrcnn_mobilenet_v3_large_fpn` on a MacBook Air M5 with MPS: 11.1 images per second, measured on 60 images. Corruption and evaluation time is not included.
 
@@ -222,7 +226,7 @@ A full run of `yolo26n` on all 5000 images gave clean mAP 40.72, mPC 24.33 and r
 | 2000 | +0.5 | 0.4 | 1.7 | +0.6 | +0.6 |
 
 - **rPC is less affected than mAP**, because the overestimate partly cancels out in the ratio.
-- **The committed subset (seed 0)** gives an rPC of 61.28%, which is 1.5 points too high. With darkness and fog it is 71.62% against 70.55%, 1.1 points too high. The other subsets were not measured again.
+- **The committed subset (seed 0)** gives an rPC of 61.28%, which is 1.5 points too high. With all eight corruptions it is 69.00% against 67.92%, 1.1 points too high. The other subsets were not measured again.
 - **Rule of thumb:** an rPC difference of about 2 points or less between two models on the subset should be confirmed with `--full`.
 
 The measurement covers one model only. The subsets are drawn from the same 5000 images, so the numbers do not describe the uncertainty of val2017 itself.
@@ -247,4 +251,56 @@ Scaling linear light has a precedent in AegisBench (2026), which reports its lev
 
 **Result:** darkness is the mildest corruption for both tested models. `yolo26n` keeps 96.25% of its mAP on all 5000 images, and 89.8% at severity 5. The severities were not changed afterwards, because tuning them on val2017 would make the score depend on the tested models.
 
-**Limits:** this is underexposure, not night. There is no sensor noise, point light, colour shift or motion blur, so a good value does not show that a detector works at night. Severities are not equally difficult across corruptions.
+**Limits:** this is underexposure, not night. [D-017](#d-017-night-is-covered-by-low-light-and-motion-blur) adds sensor noise. There is no sensor noise, point light, colour shift or motion blur, so a good value does not show that a detector works at night. Severities are not equally difficult across corruptions.
+
+## D-017: Night is covered by low light and motion blur
+
+**Date:** 2026-12-11. **Status:** accepted, implemented.
+
+A camera makes up for missing light with gain, which shows noise, or with a longer exposure, which causes blur. Full noise and full blur in one corruption would count the same missing light twice and hide which of them hurts the detector. They are therefore two corruptions.
+
+### Low light
+
+At severity `s` the scene loses `2s` stops of light and the camera restores `s` stops by gain:
+
+1. Decode sRGB to linear light. White is 10,000 electrons before the loss.
+2. Draw the electrons of every pixel and channel from a Poisson distribution (shot noise).
+3. Add Gaussian read noise with a standard deviation of 2 electrons.
+4. Apply the gain, clip to the valid range, encode to sRGB and round.
+
+| Severity | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Electrons from white | 2500 | 625 | 156 | 39 | 9.8 |
+| Signal-to-noise ratio at input level 128, before clipping | 23 | 12 | 5.5 | 2.4 | 0.9 |
+
+| Parameter | Basis |
+|---|---|
+| Poisson and Gaussian noise in linear light | Foi et al. (2008) |
+| 10,000 electrons | Corresponds to the lowest shot noise of 0.0001 in Brooks et al. (2019) and to measured sensors with about 10,000 to 11,000 electrons |
+| 2 electrons | Measured sensors have about 1.3 to 2.7 electrons at raised gain |
+| Half of the lost stops restored | **Choice of this project.** The published pipelines we checked restore nothing or everything |
+
+The nominal exposure equals `darkness` at the same severity. The difference between the two shows the cost of noise, including its clipping at black. This clipping makes severity 5 slightly brighter: on 40 images the mean linear light was 24% above the nominal value, and 3.5% at severity 4.
+
+### Left out
+
+| Effect | Reason |
+|---|---|
+| Colour cast | Published casts go in opposite directions, and automatic white balance removes an unknown part |
+| Lamps, glare and flare | Without scene understanding they land on objects and measure occlusion instead |
+| Vignetting | A property of the lens, not of the night |
+| In-camera denoising, row noise and demosaicing | Would need invented camera parameters |
+
+### Result
+
+Share of the clean mAP that `yolo26n` keeps on all 5000 images:
+
+| Severity | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| `darkness` | 100.0% | 99.1% | 97.5% | 94.8% | 89.8% |
+| `low_light` | 99.1% | 96.8% | 88.5% | 64.4% | 16.0% |
+| `motion_blur` | 82.8% | 67.0% | 43.5% | 25.5% | 17.0% |
+
+Missing light alone costs little. Noise dominates from severity 4. All parameters were fixed before the first evaluation and not changed afterwards.
+
+**Limits:** electrons are counted per output pixel. A 12-megapixel photo reduced to COCO size averages many pixels and has less noise than this model. The input is already processed and compressed, so its linear light is approximate. The corruption has not been compared with real night images. The LIS dataset (CC BY 4.0), with pairs of the same scene in normal and low light, could be used for that.

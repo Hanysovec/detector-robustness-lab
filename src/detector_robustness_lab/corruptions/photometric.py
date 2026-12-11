@@ -24,7 +24,11 @@ def brightness(
 def darkness(
     image: NDArray[np.uint8], severity: int, rng: np.random.Generator
 ) -> NDArray[np.uint8]:
+    return underexpose(image, DARKNESS_STOPS[severity - 1])
+
+
+def underexpose(image: NDArray[np.uint8], stops: float) -> NDArray[np.uint8]:
     light = srgb_decode(np.arange(MAX_LEVEL + 1) / MAX_LEVEL)
-    darkened = srgb_encode(light / 2 ** DARKNESS_STOPS[severity - 1])
+    darkened = srgb_encode(light / 2**stops)
     table = to_uint8((darkened * MAX_LEVEL).astype(np.float32))
     return table[image]

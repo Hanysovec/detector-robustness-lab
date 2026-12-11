@@ -221,7 +221,7 @@ tbody th[scope="rowgroup"] { padding-top: 16px; font-weight: 600; }
 {% if uncertainty %}
 <li><strong>Intervals cover only the choice of images.</strong> They do not cover other corruption seeds, other datasets or real conditions.{% if result.dataset.image_count < validated_images %} With fewer than {{ validated_images }} images they are too narrow.{% endif %} Overlapping intervals of two detectors do not show that the detectors are equal.</li>
 {% else %}
-<li><strong>There is no uncertainty estimate.</strong> Small differences between detectors may be chance.</li>
+<li><strong>There is no uncertainty estimate.</strong> The result comes from an older version, or it has too few images with detected objects. Small differences between detectors may be chance.</li>
 {% endif %}
 <li><strong>A high rPC does not mean an accurate detector.</strong> A weak detector can keep a large share of a low mAP. Read rPC together with mPC and clean mAP.</li>
 </ul>

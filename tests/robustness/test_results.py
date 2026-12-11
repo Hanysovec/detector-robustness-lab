@@ -193,3 +193,20 @@ def test_uncertainty_must_cover_the_same_conditions(written: Path) -> None:
 
     with pytest.raises(ResultError, match="does not cover the same conditions"):
         read_result(written)
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"rpc": {"low": 0.9, "high": 0.1}}, "is reversed"),
+        ({"rpc": {"low": 0.1, "high": float("nan")}}, "finite number"),
+        ({"confidence": 7}, "less than 1"),
+    ],
+)
+def test_invalid_intervals_are_rejected(
+    written: Path, changes: dict[str, object], message: str
+) -> None:
+    _change(written, {"uncertainty": {**_uncertainty().model_dump(), **changes}})
+
+    with pytest.raises(ResultError, match=message):
+        read_result(written)

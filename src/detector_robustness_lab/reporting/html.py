@@ -6,9 +6,7 @@ from markupsafe import Markup
 
 from detector_robustness_lab.reporting.plots import degradation_plots
 from detector_robustness_lab.robustness.results import ConditionResult, RobustnessResult
-from detector_robustness_lab.robustness.uncertainty import Interval
-
-VALIDATED_IMAGES = 1000
+from detector_robustness_lab.robustness.uncertainty import VALIDATED_IMAGES, Interval
 
 
 def render_report(result: RobustnessResult) -> str:

@@ -217,11 +217,12 @@ def test_intervals_are_shown_next_to_the_values() -> None:
         "95% interval: 38.0 to 41.0",
     ]
     assert "on average (45.0% to 55.0%)" in report
-    assert _rows(report)[:4] == [
+    assert _rows(report)[:5] == [
         ["Severity", "mAP", "mAP50", "Retained mAP", "95% interval"],
         ["Clean", "40.0", "40.0", "100.0%", ""],
         ["gaussian_noise"],
         ["1", "30.0", "30.0", "75.0%", "20.0% to 40.0%"],
+        ["2", "10.0", "10.0", "25.0%", "20.0% to 50.0%"],
     ]
     assert "There is no uncertainty estimate" not in report
     assert "they are too narrow" not in report

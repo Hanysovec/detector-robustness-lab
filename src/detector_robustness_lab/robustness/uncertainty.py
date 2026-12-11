@@ -1,21 +1,29 @@
 from collections.abc import Mapping
+from typing import Self
 
 import numpy as np
 from numpy.typing import NDArray
-from pydantic import BaseModel, ConfigDict, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, PositiveInt, model_validator
 
 from detector_robustness_lab.robustness.score import RobustnessScore
 
 BOOTSTRAP_SAMPLES = 1000
 BOOTSTRAP_SEED = 0
 CONFIDENCE = 0.95
+VALIDATED_IMAGES = 1000
 
 
 class Interval(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    low: float
-    high: float
+    low: FiniteFloat
+    high: FiniteFloat
+
+    @model_validator(mode="after")
+    def _check_order(self) -> Self:
+        if self.low > self.high:
+            raise ValueError(f"the interval from {self.low} to {self.high} is reversed")
+        return self
 
 
 class Uncertainty(BaseModel):
@@ -23,7 +31,7 @@ class Uncertainty(BaseModel):
 
     samples: PositiveInt
     seed: int
-    confidence: float
+    confidence: float = Field(gt=0, lt=1)
     clean_map: Interval
     retained: dict[str, dict[int, Interval]]
     per_corruption: dict[str, Interval]

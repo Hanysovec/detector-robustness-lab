@@ -15,7 +15,7 @@ from detector_robustness_lab.reporting.html import write_report
 from detector_robustness_lab.robustness.results import ResultError, read_result, write_result
 from detector_robustness_lab.robustness.runner import run_robustness
 from detector_robustness_lab.robustness.score import ScoreError
-from detector_robustness_lab.robustness.uncertainty import Interval
+from detector_robustness_lab.robustness.uncertainty import VALIDATED_IMAGES, Interval
 from detector_robustness_lab.types import DetectorError
 
 app = typer.Typer(name="drlab", no_args_is_help=True)
@@ -175,7 +175,10 @@ def run(
     typer.echo(f"Detector:  {loaded.info.name} on {loaded.info.device}")
     typer.echo(f"Images:    {len(images)}")
     if uncertainty:
-        typer.echo(f"Intervals: {uncertainty.confidence:.0%} confidence, in brackets")
+        note = "" if len(images) >= VALIDATED_IMAGES else ", too narrow for so few images"
+        typer.echo(f"Intervals: {uncertainty.confidence:.0%} confidence, in brackets{note}")
+    else:
+        typer.echo("Intervals: none, too few images with detected objects")
     clean_interval = _interval(uncertainty.clean_map if uncertainty else None)
     typer.echo(f"Clean mAP: {result.clean.map:.2%}{clean_interval}")
     typer.echo(f"mPC:       {score.mpc:.2%}{_interval(uncertainty.mpc if uncertainty else None)}")

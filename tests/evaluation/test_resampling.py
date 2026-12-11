@@ -118,3 +118,17 @@ def test_weights_resample_all_images_reproducibly() -> None:
     assert set(weights.sum(axis=1).tolist()) == {50}
     assert np.array_equal(weights, resampling_weights(50, 20, 3))
     assert not np.array_equal(weights, resampling_weights(50, 20, 4))
+
+
+def test_weights_follow_the_sorted_image_ids(tmp_path: Path) -> None:
+    evaluator, detections = _scene(tmp_path / "truth.json", 0, np.ones(IMAGES, dtype=np.int64))
+    weights = resampling_weights(IMAGES, 3, 0)
+    reordered = dict(reversed(detections.items()))
+
+    _, samples = evaluator.evaluate_resampled(reordered, weights)
+
+    assert samples.tolist() == evaluator.evaluate_resampled(detections, weights)[1].tolist()
+    selected = np.array([[1, 1, *[0] * (IMAGES - 2)]], dtype=np.int64)
+    only_first = {i: detections[i] for i in (1, 2)}
+    _, samples = evaluator.evaluate_resampled(reordered, selected)
+    assert samples[0] == pytest.approx(evaluator.evaluate(only_first).map, abs=1e-12)

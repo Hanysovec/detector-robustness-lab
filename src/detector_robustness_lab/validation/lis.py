@@ -1,4 +1,5 @@
 import json
+import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -21,8 +22,9 @@ COCO_CATEGORY_IDS = {0: 2, 1: 3, 2: 4, 3: 6, 4: 44, 5: 62, 6: 67, 7: 72}
 _REPOSITORY = "https://huggingface.co"
 _DATASET = "datasets/Linwei-Chen/LIS"
 _TIMEOUT_SECONDS = 60
-_DOWNLOAD_THREADS = 8
-_ATTEMPTS = 4
+_DOWNLOAD_THREADS = 4
+_ATTEMPTS = 6
+_FIRST_WAIT_SECONDS = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +78,7 @@ def _ensure_file(file: RemoteFile, directory: Path) -> None:
         except OSError:
             if attempt == _ATTEMPTS:
                 raise
+            time.sleep(_FIRST_WAIT_SECONDS * 2 ** (attempt - 1))
     if file_sha256(partial_path) != file.sha256:
         raise DatasetError(f"{url} does not match the expected checksum")
     partial_path.replace(target)

@@ -2,7 +2,9 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
-## Unreleased
+## 0.2.0 - 2026-12-11
+
+Four new corruptions, including darkness and low light, and a first comparison with real photos.
 
 ### Added
 
@@ -16,6 +18,14 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 
 - All four are part of the default run, so it has 40 corrupted conditions instead of 20 and takes about 2.5 to 3 times as long.
 - **Default rPC and mPC are not comparable with 0.1.0.** To reproduce the old set, list its four corruptions in the configuration file. Their results have not changed.
+- Cached predictions from earlier versions are not reused, so the first run with 0.2.0 evaluates everything again.
+
+### Known limitations
+
+- The noise model of `low_light` is too mild compared with real photos, and its gain has not been validated.
+- The prediction cache does not detect changes in corruption or adapter code. Use `drlab run --fresh` after such changes.
+- Scores have no uncertainty estimate.
+- The project has no license yet.
 
 ## 0.1.0 - 2026-12-10
 

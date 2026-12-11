@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
+## Unreleased
+
+### Added
+
+- A validation on real night, rain and snow photos from BDD100K. Night costs both reference detectors about a third of their mAP, and `low_light` between severities 3 and 5 matches it. See [the results](docs/REAL_CONDITIONS_VALIDATION.md).
+
 ## 0.3.0 - 2026-12-11
 
 Intervals for every score and a statistical comparison of two detectors.

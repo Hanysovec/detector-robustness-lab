@@ -55,7 +55,7 @@ The ratio is undefined, so no score is computed and an error is raised. The usua
 Every score has a 95% interval from 1000 bootstrap samples of the images. It estimates where the score would lie with many more images of the same kind.
 
 - **The measured value is often near the upper end.** Small sets of images overestimate mAP. The interval is corrected for this, the value is not.
-- **Do not compare two detectors by checking whether their intervals overlap.** Both are measured on the same images, so the difference is more certain than the separate intervals suggest.
+- **Do not compare two detectors by checking whether their intervals overlap.** Both are measured on the same images, so the interval of the difference has to be computed separately. `drlab compare` does this, see [D-019](DECISIONS.md).
 
 The method and its check are described in [D-018](DECISIONS.md).
 

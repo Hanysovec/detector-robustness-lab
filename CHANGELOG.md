@@ -7,6 +7,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 ### Added
 
 - 95% intervals for the clean mAP, mPC, rPC and all shares of kept mAP, in the command output, `result.json` and the report. The method was checked on 200 subsets of val2017, see [D-018](docs/DECISIONS.md).
+- `drlab compare` compares two detectors measured on the same images and shows an interval for every difference.
+- `drlab run` writes `samples.npz` with the bootstrap samples, which `drlab compare` needs.
 
 ### Changed
 

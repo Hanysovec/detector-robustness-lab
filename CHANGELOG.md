@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 - `low_light`: the same nominal exposure with shot noise, read noise and gain.
 - `motion_blur`: ImageNet-C parameters, centred so that objects stay at their annotated boxes.
 - `fog`: ImageNet-C parameters.
+- A validation of the `low_light` noise model on real photo pairs from the LIS dataset. The model is supported but too mild. See [the results](docs/LOW_LIGHT_VALIDATION.md).
 
 ### Changed
 

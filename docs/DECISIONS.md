@@ -303,4 +303,6 @@ Share of the clean mAP that `yolo26n` keeps on all 5000 images:
 
 Missing light alone costs little. Noise dominates from severity 4. All parameters were fixed before the first evaluation and not changed afterwards.
 
-**Limits:** electrons are counted per output pixel. A 12-megapixel photo reduced to COCO size averages many pixels and has less noise than this model. The input is already processed and compressed, so its linear light is approximate. The corruption has not been compared with real night images. The LIS dataset (CC BY 4.0), with pairs of the same scene in normal and low light, could be used for that.
+**Limits:** electrons are counted per output pixel. A 12-megapixel photo reduced to COCO size averages many pixels and has less noise than this model. The input is already processed and compressed, so its linear light is approximate. Gain has not been compared with real photos.
+
+**Validation:** on 2051 real pairs from LIS, the noise model without gain is closer to real low light than underexposure alone, but too mild: detectors keep 3.4 and 6.9 percentage points more mAP than on the real photos. The parameters were not changed. See [Validation of the low light corruption](LOW_LIGHT_VALIDATION.md).

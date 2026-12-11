@@ -115,13 +115,11 @@ Per-class results from the subset remain unreliable, and its absolute mAP is onl
 
 ## D-008: Project license
 
-**Date:** 2026-12-09, updated 2026-12-10. **Status:** open, Apache-2.0 recommended. There is intentionally no LICENSE file yet.
-
-Without a license, default copyright applies and others have no general permission to reuse the code.
+**Date:** 2026-12-09, updated 2026-12-11. **Status:** accepted. The project is licensed under Apache-2.0.
 
 | Option | Consequence |
 |---|---|
-| **Apache-2.0** (recommended) | Permissive with an explicit patent grant. Can be combined with AGPL-3.0 code, but not the other way round. |
+| **Apache-2.0** (chosen) | Permissive with an explicit patent grant. Can be combined with AGPL-3.0 code, but not the other way round. |
 | MIT or BSD-3-Clause | Short and permissive. No explicit patent grant. |
 | AGPL-3.0 | Modified versions offered over a network must provide their source. Many companies avoid it, which conflicts with the automotive audience. |
 
@@ -129,12 +127,12 @@ Reasons for Apache-2.0:
 
 - The target audience includes companies, for which a permissive license with a patent grant is easier to accept.
 - All direct runtime dependencies have permissive licenses. Ultralytics is the only exception and it is optional.
-- The corruption code is written from published parameters and descriptions of the algorithms, not copied. Fog needs one more check, see below.
+- The corruption code is written from published parameters and descriptions of the algorithms, not copied. The origin of fog is discussed below.
 
-Points to settle before publishing:
+Known limits of this choice:
 
 - **Ultralytics:** the adapter calls Ultralytics functions and overrides one of its methods. The FSF considers plug-ins that share data structures with a program to form one combined work. Someone who distributes or hosts this project together with Ultralytics should therefore expect AGPL-3.0 terms for the combination, or needs an Ultralytics Enterprise License. The project's own code can still be offered under Apache-2.0. This is an interpretation, not legal advice.
-- **Origin of the fog algorithm:** the fractal in ImageNet-C and `imagecorruptions` (both Apache-2.0) is marked as a modification of `FLHerne/mapgen`, which is GPL-2.0. The code here was written from a description of the algorithm and then checked against `imagecorruptions`. Diamond-square itself is a published algorithm (Fournier, Fussell and Carpenter, 1982). If this is not enough for the chosen license, the fractal can be replaced by another noise field, which changes the fog results.
+- **Origin of the fog algorithm:** the fractal in ImageNet-C and `imagecorruptions` (both Apache-2.0) is marked as a modification of `FLHerne/mapgen`, which is GPL-2.0. The code here was written from a description of the algorithm and then checked against `imagecorruptions`. Diamond-square itself is a published algorithm (Fournier, Fussell and Carpenter, 1982). The fractal was therefore kept. If the origin is ever disputed, it can be replaced by another noise field, which changes the fog results.
 - **Ownership:** if the project becomes part of a thesis, coursework or employment, the rules of the university or employer apply as well.
 - **Model weights:** torchvision states that its pre-trained models may carry terms derived from their training data. Weights are not distributed with the project.
 

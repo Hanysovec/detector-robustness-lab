@@ -66,4 +66,5 @@ On Linux, uv installs the CPU builds of torch and torchvision from the PyTorch i
 |---|---|
 | COCO annotations | CC BY 4.0, COCO Consortium |
 | COCO images | Not owned by the COCO Consortium. Flickr Terms of Use and per-image licenses apply |
+| LIS photos and annotations, only for the [low light validation](LOW_LIGHT_VALIDATION.md) | CC BY 4.0, Chen et al. (2023) |
 | torchvision weights | May carry terms derived from the training data |

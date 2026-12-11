@@ -63,7 +63,12 @@ def test_run_scores_caches_and_reports(
     assert "rPC:       75.00% [75.00%, 75.00%]" in first.stdout
     assert detector.calls == 5
     (directory,) = results.iterdir()
-    assert {p.name for p in directory.iterdir()} == {"predictions", "report.html", "result.json"}
+    assert {p.name for p in directory.iterdir()} == {
+        "predictions",
+        "report.html",
+        "result.json",
+        "samples.npz",
+    }
 
     CliRunner().invoke(cli.app, args)
     assert detector.calls == 5
@@ -116,6 +121,43 @@ def test_conditions_share_the_bootstrap_samples(
     assert uncertainty["samples"] == 1000
     assert uncertainty["clean_map"]["high"] - uncertainty["clean_map"]["low"] > 0.05
     assert uncertainty["rpc"] == pytest.approx({"low": 1.0, "high": 1.0})
+
+
+def test_compare_finds_the_better_detector(
+    data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _add_images(data_dir, count=30, with_objects=30)
+    paths = []
+    for name, detector in (("a", BrightnessSensitiveDetector()), ("b", WidthSensitiveDetector())):
+        monkeypatch.setattr(cli, "load_detector", lambda *_, found=detector: found)
+        args = ["run", "--full", "--data-dir", str(data_dir), "--output-dir", str(tmp_path / name)]
+        assert CliRunner().invoke(cli.app, args).exit_code == 0
+        paths += [str(path) for path in (tmp_path / name).glob("*/result.json")]
+
+    output = CliRunner().invoke(cli.app, ["compare", *paths])
+
+    assert output.exit_code == 0, output.output
+    rows = {line[:18].strip(): line[18:].split() for line in output.stdout.splitlines()}
+    assert rows["Clean mAP"][0] == "100.0"
+    assert rows["Clean mAP"][-1] == "A"
+    assert rows["darkness"] == ["100.0", "100.0", "+0.0", "[+0.0,", "+0.0]", "unclear"]
+    assert rows["brightness"][-1] == "B"
+    assert "With fewer than 1000 images" in output.stdout
+
+
+def test_compare_explains_missing_samples(
+    data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "load_detector", lambda *_: BrightnessSensitiveDetector())
+    args = ["run", "--full", "--data-dir", str(data_dir), "--output-dir", str(tmp_path / "r")]
+    assert CliRunner().invoke(cli.app, args).exit_code == 0
+    (path,) = (tmp_path / "r").glob("*/result.json")
+    path.with_name("samples.npz").unlink()
+
+    output = CliRunner().invoke(cli.app, ["compare", str(path), str(path)])
+
+    assert output.exit_code == 1
+    assert "samples.npz is missing" in output.stderr.replace("\n", "")
 
 
 def test_missing_intervals_are_explained(

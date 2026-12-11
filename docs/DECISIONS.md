@@ -327,8 +327,41 @@ Missing light alone costs little. Noise dominates from severity 4. All parameter
 
 - With 1000 images the basic interval is close to its target. With 300 images it is too narrow, and the report says so below 1000 images.
 - The measured value can lie near the upper end of its interval, because the interval is corrected for the bias and the value is not.
-- **Comparing two detectors:** they are measured on the same images, so their errors are related. Whether intervals overlap is not a valid test. The difference has to be bootstrapped, which `drlab` does not do yet.
+- **Comparing two detectors:** they are measured on the same images, so their errors are related. Whether intervals overlap is not a valid test. The difference has to be bootstrapped, see [D-019](#d-019-detectors-are-compared-by-the-bootstrapped-difference).
 
 **Implementation:** pycocotools needs 0.2 to 3 seconds per sample, which would take hours for 41 conditions. `evaluation/resampling.py` matches detections once with pycocotools and then computes the mAP with a weight per image in 1 to 8 milliseconds. Tests compare it with pycocotools on sets with repeated images. The two can differ if one image has several detections of the same class with exactly equal scores, because pycocotools then interleaves the copies. This did not occur in the checked predictions of the two reference models, but an adapter with rounded scores would be affected.
 
-**Limits:** the check covers one detector, and its subsets come from the same 5000 images, which makes the coverage look slightly better than it is. The intervals describe the choice of images only, not other corruption seeds, datasets or real conditions.
+**Second detector:** the same check for `fasterrcnn_mobilenet_v3_large_fpn`, at severity 3 only, gave 93% for the clean mAP, 94% for mPC, 93% for rPC and 91% to 96% per corruption with 1000 images.
+
+**Limits:** the subsets in the check come from the same 5000 images, which makes the coverage look slightly better than it is. The intervals describe the choice of images only, not other corruption seeds, datasets or real conditions.
+
+## D-019: Detectors are compared by the bootstrapped difference
+
+**Date:** 2026-12-11. **Status:** accepted, implemented.
+
+`drlab compare` takes two `result.json` files and shows the difference of every score with a 95% interval. If the interval contains 0, the result is "unclear".
+
+**Why not compare the two intervals.** Both detectors are measured on the same images, so a difficult sample lowers both. This shared part cancels in the difference, and two separate intervals cannot show that. `drlab run` therefore stores the mAP of every bootstrap sample in `samples.npz`. Both runs use the same samples, and `drlab compare` subtracts them sample by sample.
+
+**Check.** Both reference detectors were run on all 5000 images at severity 3 and compared on 200 random subsets, with 200 bootstrap samples each. The table shows how often the interval contained the difference on the full set. The target is 95%.
+
+| Difference | 1000 images, **basic** | 1000 images, percentile | 300 images, basic | 300 images, percentile |
+|---|---|---|---|---|
+| Clean mAP | **93%** | 95% | 90% | 97% |
+| mPC | **96%** | 97% | 89% | 95% |
+| rPC | **96%** | 96% | 89% | 97% |
+| Kept per corruption, lowest and highest | **91% to 96%** | 95% to 99% | 85% to 93% | 93% to 97% |
+
+With 1000 images, an interval named the wrong detector in at most 0.5% of the subsets for any score.
+
+**Why the basic interval is used although the percentile interval covered more here.** The percentile interval fails for single scores because of the bias of small sets ([D-018](#d-018-intervals-come-from-a-basic-bootstrap-over-images)). These two detectors have almost the same bias, for example 1.18 points of clean mAP each with 1000 images, so it cancels in the difference. Other pairs may not be so similar. The basic interval does not depend on that, and one pair is not enough evidence to change the method. For the two reference runs on 1000 images, both intervals lead to the same conclusions.
+
+**What is refused:** results with different annotations, images, corruptions, severities, corruption seeds, bootstrap samples or confidence levels, and results whose `samples.npz` is missing or does not match `result.json`. Different tool or library versions and fewer than 1000 images only give a note.
+
+**Limits:**
+
+- The check covers one pair of detectors at severity 3, and its subsets come from the same 5000 images.
+- With fewer than 1000 images the intervals are too narrow.
+- One comparison shows 11 intervals without a correction for multiple tests. A single clear result close to 0 can be chance.
+- "Unclear" does not mean that the detectors are equal. Fog at severity 3 differs by 1.9 points on the full set, but only 34% of the subsets with 1000 images showed it clearly.
+- The interval describes the choice of images only, as in D-018.

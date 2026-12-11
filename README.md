@@ -38,7 +38,7 @@ Measured on the committed subset of 1000 images, on a MacBook Air M5 with MPS:
 | Kept under JPEG compression | **68.1%** | 48.5% |
 | Run time | about 65 min | about 19 min |
 
-YOLO26n is more accurate on average even on corrupted images, but it loses a larger share of its accuracy, mainly to noise, motion blur and JPEG compression. Darkness and fog cost both models little. Low light has the same nominal exposure as darkness but adds sensor noise: at severity 5, YOLO26n keeps 18% of its mAP under low light and 90% under darkness. This is why the report always shows rPC together with mPC and the values per corruption. The formulas are in [Robustness score](docs/ROBUSTNESS_SCORE.md).
+YOLO26n is more accurate on average even on corrupted images, but it loses a larger share of its accuracy, mainly to noise, motion blur and JPEG compression. Darkness and fog cost both models little, and their difference under fog is too small to be clear on 1000 images. Low light has the same nominal exposure as darkness but adds sensor noise: at severity 5, YOLO26n keeps 18% of its mAP under low light and 90% under darkness. This is why the report always shows rPC together with mPC and the values per corruption. The formulas are in [Robustness score](docs/ROBUSTNESS_SCORE.md).
 
 **These values are not the COCO mAP of the models.** Small subsets overestimate mAP on average, and rPC a little less. For YOLO26n the same run on all 5000 images took about 103 minutes and gave:
 
@@ -62,6 +62,7 @@ Use `--full` for values you want to publish. Details are in [D-013](docs/DECISIO
 | `drlab make-subset` | Select a reproducible subset of image IDs |
 | `drlab baseline` | Evaluate a detector on clean images and compare it with its published mAP |
 | `drlab run` | Run the full robustness evaluation and write the report |
+| `drlab compare` | Compare two detectors measured on the same images, with an interval for every difference |
 | `drlab report` | Render the HTML report again from `result.json` |
 
 Run them with `uv run`, for example `uv run drlab run --help`. Results are written to `results/`.
@@ -73,6 +74,12 @@ uv run drlab run --config configs/default.yaml --seed 1
 ```
 
 Use `--full` to evaluate all 5000 images.
+
+To find out whether a difference between two detectors could be chance, run both on the same images and compare the results:
+
+```bash
+uv run drlab compare results/<detector A>/result.json results/<detector B>/result.json
+```
 
 ## Detectors
 

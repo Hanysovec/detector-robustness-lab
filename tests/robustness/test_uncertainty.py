@@ -1,11 +1,19 @@
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
+from detector_robustness_lab.robustness.samples import BootstrapSamples
 from detector_robustness_lab.robustness.score import compute_score
 from detector_robustness_lab.robustness.uncertainty import basic_interval, estimate_uncertainty
 
 CLEAN = 0.4
 CORRUPTED = {"noise": {1: 0.3, 2: 0.1}, "fog": {1: 0.36, 2: 0.28}}
+
+
+def _samples(
+    clean: NDArray[np.float64], corrupted: dict[str, dict[int, NDArray[np.float64]]]
+) -> BootstrapSamples:
+    return BootstrapSamples((1, 2), "digest", clean, corrupted)
 
 
 def test_interval_corrects_a_shift_of_the_samples() -> None:
@@ -32,7 +40,7 @@ def test_scaling_of_all_conditions_does_not_affect_ratios() -> None:
     }
 
     result = estimate_uncertainty(
-        CLEAN, compute_score(CLEAN, CORRUPTED), CLEAN * factors, corrupted
+        CLEAN, compute_score(CLEAN, CORRUPTED), _samples(CLEAN * factors, corrupted)
     )
 
     assert result is not None
@@ -50,7 +58,7 @@ def test_averages_are_taken_within_each_sample() -> None:
     corrupted = {"noise": {1: 0.2 + change}, "fog": {1: 0.2 - change}}
     score = compute_score(CLEAN, {"noise": {1: 0.2}, "fog": {1: 0.2}})
 
-    result = estimate_uncertainty(CLEAN, score, np.full(1000, CLEAN), corrupted)
+    result = estimate_uncertainty(CLEAN, score, _samples(np.full(1000, CLEAN), corrupted))
 
     assert result is not None
     assert result.rpc.high - result.rpc.low == pytest.approx(0)
@@ -62,4 +70,7 @@ def test_no_intervals_if_a_sample_has_no_clean_map(value: float) -> None:
     samples = np.array([CLEAN, value])
     corrupted = {n: {s: np.full(2, v) for s, v in by.items()} for n, by in CORRUPTED.items()}
 
-    assert estimate_uncertainty(CLEAN, compute_score(CLEAN, CORRUPTED), samples, corrupted) is None
+    assert (
+        estimate_uncertainty(CLEAN, compute_score(CLEAN, CORRUPTED), _samples(samples, corrupted))
+        is None
+    )

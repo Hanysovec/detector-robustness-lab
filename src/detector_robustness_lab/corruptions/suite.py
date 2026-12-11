@@ -4,8 +4,9 @@ from collections.abc import Callable
 import numpy as np
 from numpy.typing import NDArray
 
-from detector_robustness_lab.corruptions.blur import gaussian_blur
+from detector_robustness_lab.corruptions.blur import gaussian_blur, motion_blur
 from detector_robustness_lab.corruptions.compression import jpeg_compression
+from detector_robustness_lab.corruptions.low_light import low_light
 from detector_robustness_lab.corruptions.noise import gaussian_noise
 from detector_robustness_lab.corruptions.photometric import brightness, darkness
 from detector_robustness_lab.corruptions.weather import fog
@@ -15,8 +16,10 @@ Corruption = Callable[[NDArray[np.uint8], int, np.random.Generator], NDArray[np.
 _CORRUPTIONS: dict[str, Corruption] = {
     "gaussian_noise": gaussian_noise,
     "gaussian_blur": gaussian_blur,
+    "motion_blur": motion_blur,
     "brightness": brightness,
     "darkness": darkness,
+    "low_light": low_light,
     "fog": fog,
     "jpeg_compression": jpeg_compression,
 }

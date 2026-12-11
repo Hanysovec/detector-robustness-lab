@@ -227,6 +227,8 @@ A full run of `yolo26n` on all 5000 images gave clean mAP 40.72, mPC 24.33 and r
 - **The committed subset (seed 0)** gives an rPC of 61.28%, which is 1.5 points too high. With all eight corruptions it is 69.00% against 67.92%, 1.1 points too high. The other subsets were not measured again.
 - **Rule of thumb:** an rPC difference of about 2 points or less between two models on the subset should be confirmed with `--full`.
 
+[D-018](#d-018-intervals-come-from-a-basic-bootstrap-over-images) adds an interval to every score.
+
 The measurement covers one model only. The subsets are drawn from the same 5000 images, so the numbers do not describe the uncertainty of val2017 itself.
 
 ## D-016: Darkness is an exposure loss in stops
@@ -304,3 +306,29 @@ Missing light alone costs little. Noise dominates from severity 4. All parameter
 **Limits:** electrons are counted per output pixel. A 12-megapixel photo reduced to COCO size averages many pixels and has less noise than this model. The input is already processed and compressed, so its linear light is approximate. Gain has not been compared with real photos.
 
 **Validation:** on 2051 real pairs from LIS, the noise model without gain is closer to real low light than underexposure alone, but too mild: detectors keep 3.4 and 6.9 percentage points more mAP than on the real photos. The parameters were not changed. See [Validation of the low light corruption](LOW_LIGHT_VALIDATION.md).
+
+## D-018: Intervals come from a basic bootstrap over images
+
+**Date:** 2026-12-11. **Status:** accepted, implemented.
+
+`drlab run` reports a 95% interval for the clean mAP, mPC, rPC and every share of kept mAP. It draws 1000 bootstrap samples of the images (seed 0), uses the same sample for the clean and all corrupted conditions, and computes each score within the sample.
+
+**The common percentile interval does not work here.** Small sets of images overestimate mAP ([D-013](#d-013-the-baseline-tolerance-depends-on-the-number-of-images)). A bootstrap sample repeats images and contains fewer different ones, so it adds the same bias again. The basic interval mirrors the percentiles around the measured value, `2 * value - percentile`, which removes this bias instead.
+
+**Check.** The cached predictions of `yolo26n` on all 5000 images were scored on 200 random subsets, with 200 bootstrap samples each. The table shows how often the interval contained the value of the full set. The target is 95%.
+
+| Score | 1000 images, percentile | 1000 images, **basic** | 300 images, basic |
+|---|---|---|---|
+| Clean mAP | 34% | **93%** | 75% |
+| mPC | 20% | **95%** | 70% |
+| rPC | 43% | **94%** | 78% |
+| Kept per corruption, lowest and highest | 41% to 94% | **91% to 95%** | 76% to 87% |
+| Kept per condition, mean of 40 | 78% | **93%** | 85% |
+
+- With 1000 images the basic interval is close to its target. With 300 images it is too narrow, and the report says so below 1000 images.
+- The measured value can lie near the upper end of its interval, because the interval is corrected for the bias and the value is not.
+- **Comparing two detectors:** they are measured on the same images, so their errors are related. Whether intervals overlap is not a valid test. The difference has to be bootstrapped, which `drlab` does not do yet.
+
+**Implementation:** pycocotools needs 0.2 to 3 seconds per sample, which would take hours for 41 conditions. `evaluation/resampling.py` matches detections once with pycocotools and then computes the mAP with a weight per image in 1 to 8 milliseconds. Tests compare it with pycocotools on sets with repeated images. The two can differ if one image has several detections of the same class with exactly equal scores, because pycocotools then interleaves the copies. This did not occur in the checked predictions of the two reference models, but an adapter with rounded scores would be affected.
+
+**Limits:** the check covers one detector, and its subsets come from the same 5000 images, which makes the coverage look slightly better than it is. The intervals describe the choice of images only, not other corruption seeds, datasets or real conditions.

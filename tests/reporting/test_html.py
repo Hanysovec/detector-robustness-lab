@@ -14,6 +14,7 @@ from detector_robustness_lab.robustness.results import (
     RobustnessResult,
 )
 from detector_robustness_lab.robustness.score import ScoreError
+from detector_robustness_lab.robustness.uncertainty import Interval, Uncertainty
 from detector_robustness_lab.types import DetectorInfo
 
 CURVES = {"gaussian_noise": (0.3, 0.1), "fog": (0.42, 0.28)}
@@ -189,3 +190,55 @@ def test_write_report_creates_directories(tmp_path: Path) -> None:
     write_report(_result(), path)
 
     assert path.read_text(encoding="utf-8") == render_report(_result())
+
+
+def _with_uncertainty(result: RobustnessResult) -> RobustnessResult:
+    uncertainty = Uncertainty(
+        samples=123,
+        seed=0,
+        confidence=0.95,
+        clean_map=Interval(low=0.38, high=0.41),
+        retained={
+            name: {s: Interval(low=0.2, high=0.3 + s / 10) for s in (1, 2)} for name in CURVES
+        },
+        per_corruption={name: Interval(low=0.45, high=0.55) for name in CURVES},
+        rpc=Interval(low=0.66, high=0.69),
+        mpc=Interval(low=0.25, high=0.28),
+    )
+    return result.model_copy(update={"uncertainty": uncertainty})
+
+
+def test_intervals_are_shown_next_to_the_values() -> None:
+    report = render_report(_with_uncertainty(_result()))
+
+    assert re.findall(r'<p class="interval">(.*?)</p>', report) == [
+        "95% interval: 66.0% to 69.0%",
+        "95% interval: 25.0 to 28.0",
+        "95% interval: 38.0 to 41.0",
+    ]
+    assert "on average (45.0% to 55.0%)" in report
+    assert _rows(report)[:5] == [
+        ["Severity", "mAP", "mAP50", "Retained mAP", "95% interval"],
+        ["Clean", "40.0", "40.0", "100.0%", ""],
+        ["gaussian_noise"],
+        ["1", "30.0", "30.0", "75.0%", "20.0% to 40.0%"],
+        ["2", "10.0", "10.0", "25.0%", "20.0% to 50.0%"],
+    ]
+    assert "There is no uncertainty estimate" not in report
+    assert "they are too narrow" not in report
+
+
+def test_small_samples_are_marked_as_too_uncertain() -> None:
+    result = _with_uncertainty(_result())
+    dataset = result.dataset.model_copy(update={"image_count": 999})
+
+    report = render_report(result.model_copy(update={"dataset": dataset}))
+
+    assert "With fewer than 1000 images they are too narrow" in report
+
+
+def test_results_without_intervals_say_so() -> None:
+    report = render_report(_result())
+
+    assert "There is no uncertainty estimate" in report
+    assert "interval:" not in report

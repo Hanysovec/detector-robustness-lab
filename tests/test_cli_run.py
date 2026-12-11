@@ -60,7 +60,7 @@ def test_run_scores_caches_and_reports(
     first = CliRunner().invoke(cli.app, args)
 
     assert first.exit_code == 0, first.output
-    assert "rPC:       75.00%" in first.stdout
+    assert "rPC:       75.00% [75.00%, 75.00%]" in first.stdout
     assert detector.calls == 5
     (directory,) = results.iterdir()
     assert {p.name for p in directory.iterdir()} == {"predictions", "report.html", "result.json"}
@@ -76,6 +76,62 @@ def test_run_scores_caches_and_reports(
     rendered = CliRunner().invoke(cli.app, ["report", str(directory / "result.json")])
     assert rendered.exit_code == 0
     assert (directory / "report.html").read_text() == before
+
+
+class WidthSensitiveDetector(BrightnessSensitiveDetector):
+    def _detect(self, image: NDArray[np.uint8]) -> Detections:
+        offset = image.shape[1] - 100
+        return Detections(
+            boxes_xyxy=np.array([[10 + offset, 10, 60 + offset, 60]], dtype=np.float32),
+            scores=np.array([0.9 - offset / 100], dtype=np.float32),
+            category_ids=np.ones(1, dtype=np.int64),
+        )
+
+
+def _add_images(data_dir: Path, count: int, with_objects: int) -> None:
+    path = data_dir / "annotations" / "instances_val2017.json"
+    content = json.loads(path.read_text())
+    (box,) = content["annotations"]
+    content["images"] = [{"id": i, "file_name": f"{i}.jpg"} for i in range(1, count + 1)]
+    content["annotations"] = [{**box, "id": i, "image_id": i} for i in range(1, with_objects + 1)]
+    path.write_text(json.dumps(content))
+    for i in range(1, count + 1):
+        Image.new("RGB", (100 + i, 80), (100, 100, 100)).save(data_dir / "val2017" / f"{i}.jpg")
+
+
+def test_conditions_share_the_bootstrap_samples(
+    data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _add_images(data_dir, count=30, with_objects=30)
+    monkeypatch.setattr(cli, "load_detector", lambda *_: WidthSensitiveDetector())
+    results = tmp_path / "results"
+    args = ["run", "--full", "--data-dir", str(data_dir), "--output-dir", str(results)]
+
+    output = CliRunner().invoke(cli.app, args)
+
+    assert output.exit_code == 0, output.output
+    assert "too narrow for so few images" in output.stdout
+    (path,) = results.glob("*/result.json")
+    uncertainty = json.loads(path.read_text())["uncertainty"]
+    assert uncertainty["samples"] == 1000
+    assert uncertainty["clean_map"]["high"] - uncertainty["clean_map"]["low"] > 0.05
+    assert uncertainty["rpc"] == pytest.approx({"low": 1.0, "high": 1.0})
+
+
+def test_missing_intervals_are_explained(
+    data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _add_images(data_dir, count=5, with_objects=1)
+    monkeypatch.setattr(cli, "load_detector", lambda *_: WidthSensitiveDetector())
+    results = tmp_path / "results"
+    args = ["run", "--full", "--data-dir", str(data_dir), "--output-dir", str(results)]
+
+    output = CliRunner().invoke(cli.app, args)
+
+    assert output.exit_code == 0, output.output
+    assert "Intervals: none" in output.stdout
+    (path,) = results.glob("*/result.json")
+    assert json.loads(path.read_text())["uncertainty"] is None
 
 
 def test_run_stops_after_the_clean_pass_if_nothing_is_detected(

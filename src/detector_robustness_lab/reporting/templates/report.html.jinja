@@ -69,6 +69,7 @@ li { margin-bottom: 8px; }
 }
 .headline { margin-top: 24px; }
 .headline .value { font-size: 36px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.headline .interval { margin-bottom: 8px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .headline .card:first-child .value { font-size: 52px; line-height: 1.1; }
 .plots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
 figure { margin: 0; }
@@ -108,20 +109,29 @@ tbody th[scope="rowgroup"] { padding-top: 16px; font-weight: 600; }
 <div class="card">
 <h3>Relative performance (rPC)</h3>
 <p class="value">{{ score.rpc | percent }}</p>
+{% if uncertainty %}
+<p class="interval">{{ confidence }} interval: {{ uncertainty.rpc | percent_interval }}</p>
+{% endif %}
 <p>Average share of the clean mAP that the detector keeps on corrupted images. 100% means no loss.</p>
 </div>
 <div class="card">
 <h3>Mean performance (mPC)</h3>
 <p class="value">{{ score.mpc | points }}</p>
+{% if uncertainty %}
+<p class="interval">{{ confidence }} interval: {{ uncertainty.mpc | points_interval }}</p>
+{% endif %}
 <p>Average mAP on corrupted images. It shows the absolute level, which a ratio alone hides.</p>
 </div>
 <div class="card">
 <h3>Clean mAP</h3>
 <p class="value">{{ result.clean.map | points }}</p>
+{% if uncertainty %}
+<p class="interval">{{ confidence }} interval: {{ uncertainty.clean_map | points_interval }}</p>
+{% endif %}
 <p>mAP on the same images without corruption. This is the reference for rPC.</p>
 </div>
 </section>
-<p class="muted" style="margin-top: 12px">mAP is the COCO box metric averaged over IoU thresholds from 0.50 to 0.95. All mAP values are on a scale from 0 to 100.</p>
+<p class="muted" style="margin-top: 12px">mAP is the COCO box metric averaged over IoU thresholds from 0.50 to 0.95. All mAP values are on a scale from 0 to 100.{% if uncertainty %} Intervals come from {{ uncertainty.samples }} bootstrap samples of the images and correct the tendency of small subsets to overestimate mAP. A value can therefore lie near the upper end of its interval.{% endif %}</p>
 
 <section>
 <h2>mAP by corruption severity</h2>
@@ -131,7 +141,7 @@ tbody th[scope="rowgroup"] { padding-top: 16px; font-weight: 600; }
 <figure class="card">
 <figcaption>
 <h3>{{ corruption }}</h3>
-<p>Keeps {{ score.per_corruption[corruption] | percent }} of the clean mAP on average</p>
+<p>Keeps {{ score.per_corruption[corruption] | percent }} of the clean mAP on average{% if uncertainty %} ({{ uncertainty.per_corruption[corruption] | percent_interval }}){% endif %}</p>
 </figcaption>
 <div class="plot" role="img" aria-label="mAP under {{ corruption }}: clean {{ result.clean.map | points }}{% for condition in conditions[corruption] %}, severity {{ condition.severity }} {{ condition.metrics.map | points }}{% endfor %}">
 {{ plot }}
@@ -145,16 +155,16 @@ tbody th[scope="rowgroup"] { padding-top: 16px; font-weight: 600; }
 <h2>All conditions</h2>
 <table>
 <thead>
-<tr><th scope="col">Severity</th><th scope="col">mAP</th><th scope="col">mAP50</th><th scope="col">Retained mAP</th></tr>
+<tr><th scope="col">Severity</th><th scope="col">mAP</th><th scope="col">mAP50</th><th scope="col">Retained mAP</th>{% if uncertainty %}<th scope="col">{{ confidence }} interval</th>{% endif %}</tr>
 </thead>
 <tbody>
-<tr><th scope="row">Clean</th><td>{{ result.clean.map | points }}</td><td>{{ result.clean.map_50 | points }}</td><td>{{ 1.0 | percent }}</td></tr>
+<tr><th scope="row">Clean</th><td>{{ result.clean.map | points }}</td><td>{{ result.clean.map_50 | points }}</td><td>{{ 1.0 | percent }}</td>{% if uncertainty %}<td></td>{% endif %}</tr>
 </tbody>
 {% for corruption, results in conditions.items() %}
 <tbody>
-<tr><th colspan="4" scope="rowgroup">{{ corruption }}</th></tr>
+<tr><th colspan="{{ 5 if uncertainty else 4 }}" scope="rowgroup">{{ corruption }}</th></tr>
 {% for condition in results %}
-<tr><th scope="row">{{ condition.severity }}</th><td>{{ condition.metrics.map | points }}</td><td>{{ condition.metrics.map_50 | points }}</td><td>{{ score.retained[corruption][condition.severity] | percent }}</td></tr>
+<tr><th scope="row">{{ condition.severity }}</th><td>{{ condition.metrics.map | points }}</td><td>{{ condition.metrics.map_50 | points }}</td><td>{{ score.retained[corruption][condition.severity] | percent }}</td>{% if uncertainty %}<td>{{ uncertainty.retained[corruption][condition.severity] | percent_interval }}</td>{% endif %}</tr>
 {% endfor %}
 </tbody>
 {% endfor %}
@@ -208,6 +218,11 @@ tbody th[scope="rowgroup"] { padding-top: 16px; font-weight: 600; }
 <li><strong>Compare models only on the same images.</strong> Results from a subset of the dataset are not comparable with this report, because small subsets overestimate mAP on average.</li>
 {% endif %}
 <li><strong>Scores depend on the chosen corruptions and severities.</strong> rPC and mPC are comparable only between runs that used the same ones.</li>
+{% if uncertainty %}
+<li><strong>Intervals cover only the choice of images.</strong> They do not cover other corruption seeds, other datasets or real conditions.{% if result.dataset.image_count < validated_images %} With fewer than {{ validated_images }} images they are too narrow.{% endif %} Overlapping intervals of two detectors do not show that the detectors are equal.</li>
+{% else %}
+<li><strong>There is no uncertainty estimate.</strong> The result comes from an older version, or it has too few images with detected objects. Small differences between detectors may be chance.</li>
+{% endif %}
 <li><strong>A high rPC does not mean an accurate detector.</strong> A weak detector can keep a large share of a low mAP. Read rPC together with mPC and clean mAP.</li>
 </ul>
 </section>
@@ -220,6 +235,9 @@ tbody th[scope="rowgroup"] { padding-top: 16px; font-weight: 600; }
 <dt>detector-robustness-lab</dt><dd>{{ result.tool_version }}</dd>
 <dt>Result schema version</dt><dd>{{ result.schema_version }}</dd>
 <dt>Corruption seed</dt><dd>{{ result.corruption_seed }}</dd>
+{% if uncertainty %}
+<dt>Bootstrap</dt><dd>{{ uncertainty.samples }} samples, seed {{ uncertainty.seed }}</dd>
+{% endif %}
 <dt>Subset seed</dt><dd>{{ "none, full set" if result.dataset.subset_seed is none else result.dataset.subset_seed }}</dd>
 <dt>Annotations SHA-256</dt><dd>{{ result.dataset.annotations_sha256 }}</dd>
 <dt>Detector library version</dt><dd>{{ result.detector.library_version }}</dd>

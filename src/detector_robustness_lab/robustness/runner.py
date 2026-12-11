@@ -22,13 +22,20 @@ from detector_robustness_lab.datasets.hashing import file_sha256
 from detector_robustness_lab.datasets.subset import SubsetManifest
 from detector_robustness_lab.evaluation.coco_eval import CocoEvaluator, CocoMetrics
 from detector_robustness_lab.evaluation.inference import ImageTransform, detect_images
+from detector_robustness_lab.evaluation.resampling import resampling_weights
 from detector_robustness_lab.robustness.cache import load_detections, save_detections
 from detector_robustness_lab.robustness.results import (
     ConditionResult,
     DatasetInfo,
     RobustnessResult,
+    score_conditions,
 )
 from detector_robustness_lab.robustness.score import ScoreError
+from detector_robustness_lab.robustness.uncertainty import (
+    BOOTSTRAP_SAMPLES,
+    BOOTSTRAP_SEED,
+    estimate_uncertainty,
+)
 from detector_robustness_lab.types import Detector, DetectorInfo
 
 
@@ -79,7 +86,11 @@ def run_robustness(
     evaluator = CocoEvaluator(annotations)
     image_ids = [image.id for image in images]
 
-    def evaluate(label: str, transform: ImageTransform | None = None) -> CocoMetrics:
+    image_weights = resampling_weights(len(images), BOOTSTRAP_SAMPLES, BOOTSTRAP_SEED)
+
+    def evaluate(
+        label: str, transform: ImageTransform | None = None
+    ) -> tuple[CocoMetrics, NDArray[np.float64]]:
         cache = directory / "predictions" / f"{label}.npz"
         detections = None if fresh else load_detections(cache, image_ids)
         if detections is None:
@@ -87,26 +98,24 @@ def run_robustness(
                 detector, images, config.data_dir / IMAGES_PATH, label, transform
             )
             save_detections(detections, cache)
-        return evaluator.evaluate(detections)
+        return evaluator.evaluate_resampled(detections, image_weights)
 
-    clean = evaluate("clean")
+    clean, clean_samples = evaluate("clean")
     if clean.map <= 0:
         raise ScoreError(
             "the clean mAP is 0, so there is nothing to compare corrupted images with; "
             "check the detector with the baseline command"
         )
-    conditions = tuple(
-        ConditionResult(
-            corruption=name,
-            severity=severity,
-            metrics=evaluate(
+    conditions: list[ConditionResult] = []
+    corrupted_samples: dict[str, dict[int, NDArray[np.float64]]] = {}
+    for name in config.corruptions:
+        for severity in config.severities:
+            metrics, samples = evaluate(
                 f"{name}_{severity}",
                 partial(_corrupt_image, name=name, severity=severity, seed=config.seed),
-            ),
-        )
-        for name in config.corruptions
-        for severity in config.severities
-    )
+            )
+            conditions.append(ConditionResult(corruption=name, severity=severity, metrics=metrics))
+            corrupted_samples.setdefault(name, {})[severity] = samples
     result = RobustnessResult(
         tool_version=__version__,
         created_at=datetime.now(UTC),
@@ -115,7 +124,10 @@ def run_robustness(
         corruption_seed=config.seed,
         library_versions=library_versions(),
         clean=clean,
-        conditions=conditions,
+        conditions=tuple(conditions),
+        uncertainty=estimate_uncertainty(
+            clean.map, score_conditions(clean, conditions), clean_samples, corrupted_samples
+        ),
     )
     return result, directory
 

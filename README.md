@@ -27,6 +27,7 @@ Measured on the committed subset of 1000 images, on a MacBook Air M5 with MPS:
 | Clean mAP | 35.5 | **42.7** |
 | mPC, mean mAP on corrupted images | 25.5 | **29.5** |
 | rPC, share of clean mAP kept | **71.8%** | 69.0% |
+| 95% interval of rPC | 70.1% to 72.7% | 67.4% to 69.6% |
 | Kept under Gaussian noise | **47.6%** | 37.4% |
 | Kept under Gaussian blur | 56.8% | **65.8%** |
 | Kept under motion blur | **57.5%** | 48.8% |
@@ -43,11 +44,13 @@ YOLO26n is more accurate on average even on corrupted images, but it loses a lar
 
 | YOLO26n | Subset, 1000 images | Full val2017, 5000 images |
 |---|---|---|
-| Clean mAP | 42.7 | 40.7 |
-| mPC | 29.5 | 27.7 |
-| rPC | 69.0% | 67.9% |
+| Clean mAP | 42.7 (39.9 to 43.7) | 40.7 (39.5 to 41.3) |
+| mPC | 29.5 (27.3 to 30.1) | 27.7 (26.7 to 28.0) |
+| rPC | 69.0% (67.4% to 69.6%) | 67.9% (67.2% to 68.3%) |
 
-Run times are the sum of two runs, because the conditions were measured in two steps. rPC and mPC from v0.1.0 are lower because it had only four corruptions, not because the detectors changed.
+The brackets contain 95% intervals. They are corrected for the overestimate, so the measured value often lies near the upper end.
+
+Run times are the sum of two runs, because the conditions were measured in two steps. The intervals were computed later from the same predictions and are not included in the times. rPC and mPC from v0.1.0 are lower because it had only four corruptions, not because the detectors changed.
 
 Use `--full` for values you want to publish. Details are in [D-013](docs/DECISIONS.md) and [D-015](docs/DECISIONS.md).
 
@@ -91,7 +94,7 @@ Another library can be added with an adapter that implements the `Detector` prot
 - **Low light is not a complete night.** It has underexposure and sensor noise, but no lamps, glare, colour cast or in-camera denoising. Motion blur is a separate corruption. See [D-017](docs/DECISIONS.md). On 2051 [real photo pairs](docs/LOW_LIGHT_VALIDATION.md), its noise model was closer to real low light than underexposure alone, but still too mild. Its gain has not been validated.
 - **Darkness is underexposure only**, and fog ignores depth, so distant objects are not hidden more than near ones.
 - **Scores are comparable only between runs with the same images, corruptions, severities and seed.** They are not comparable with published COCO-C results.
-- **There is no uncertainty estimate.** Small differences between models may be chance.
+- **Intervals cover only the choice of images.** They say nothing about other corruption seeds, datasets or real conditions, and they are too narrow with fewer than 1000 images. See [D-018](docs/DECISIONS.md).
 
 ## Data and licenses
 

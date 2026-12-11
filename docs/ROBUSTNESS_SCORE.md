@@ -50,6 +50,15 @@ Check: `mPC / mAP_clean = 26.0 / 40.0 = 65%`, which equals rPC.
 
 The ratio is undefined, so no score is computed and an error is raised. The usual cause is a faulty adapter, for example wrong category IDs.
 
+## Intervals
+
+Every score has a 95% interval from 1000 bootstrap samples of the images. It estimates where the score would lie with many more images of the same kind.
+
+- **The measured value is often near the upper end.** Small sets of images overestimate mAP. The interval is corrected for this, the value is not.
+- **Do not compare two detectors by checking whether their intervals overlap.** Both are measured on the same images, so the difference is more certain than the separate intervals suggest.
+
+The method and its check are described in [D-018](DECISIONS.md).
+
 ## Comparison with the paper
 
 The metrics come from Michaelis et al. (2019), equations 1 and 2. The paper defines `rPC = mPC / P_clean`. This project averages the ratios `R(c, s)` instead, because the report shows them individually. Both give the same number, since `mAP_clean` is a constant divisor.
@@ -66,13 +75,13 @@ The formulas are the same, but the protocol differs, so **the values are not com
 
 - **A subset is not the COCO mAP.** Small subsets overestimate mAP on average, see [D-013](DECISIONS.md). Compare models only on the same images. With 1000 images and the four corruptions of v0.1.0, rPC of `yolo26n` was 0.8 points too high on average and at most 2.1 points off, see [D-015](DECISIONS.md).
 - **The choice of corruptions drives the result.** Scores are comparable only between runs with the same corruptions, severities and corruption seed. Going from the four corruptions of v0.1.0 to the current eight raised rPC of `yolo26n` from 59.8% to 67.9% on all 5000 images, although the detector did not change.
-- **There is no uncertainty estimate.** Small differences between two models may be chance.
+- **The intervals cover the choice of images only.** They do not cover other corruption seeds, datasets or real conditions, and they are too narrow with fewer than 1000 images.
 - **Synthetic corruptions do not prove real-world safety.** They approximate some effects of weather, sensors and motion, and do not cover others.
 - **The score is not a safety certification.** It says nothing about the system around the detector or about which objects were missed.
 
 ## Result file
 
-The JSON result contains the measured metrics and the computed `score`. mAP values and ratios are stored as fractions between 0 and 1 (ratios can exceed 1), while the report shows them multiplied by 100. When a result is read, the score is computed again and a file whose stored score does not match is rejected.
+The JSON result contains the measured metrics, the computed `score` and, since schema version 2, the `uncertainty` with all intervals. It is `null` if some bootstrap samples have a clean mAP of 0 or no annotated objects. Files of version 1 can still be read. mAP values and ratios are stored as fractions between 0 and 1 (ratios can exceed 1), while the report shows them multiplied by 100. When a result is read, the score is computed again and a file whose stored score does not match is rejected.
 
 ## Citation
 

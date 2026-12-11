@@ -2,7 +2,9 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
-## Unreleased
+## 0.3.0 - 2026-12-11
+
+Intervals for every score and a statistical comparison of two detectors.
 
 ### Added
 
@@ -14,6 +16,12 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 
 - The result file has schema version 2. Files of version 1 can still be read, but earlier versions of `drlab` cannot read the new files.
 - A run takes 1 to 2 minutes longer with 1000 images and about 6 minutes longer with all 5000.
+- Cached predictions from earlier versions are not reused, so the first run with 0.3.0 evaluates everything again.
+
+### Known limitations
+
+- The intervals describe the choice of images only. They were checked for two detectors, and the comparison for one pair at severity 3.
+- With fewer than 1000 images the intervals are too narrow.
 
 ## 0.2.0 - 2026-12-11
 

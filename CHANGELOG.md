@@ -6,11 +6,14 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 
 ### Added
 
-- Two corruptions: `darkness`, an exposure loss of 1 to 5 stops, and `fog` with ImageNet-C parameters.
+- `darkness`: an exposure loss of 1 to 5 stops.
+- `low_light`: the same nominal exposure with shot noise, read noise and gain.
+- `motion_blur`: ImageNet-C parameters, centred so that objects stay at their annotated boxes.
+- `fog`: ImageNet-C parameters.
 
 ### Changed
 
-- Both are part of the default run, so it has 30 corrupted conditions instead of 20 and takes about 1.5 to 1.8 times as long.
+- All four are part of the default run, so it has 40 corrupted conditions instead of 20 and takes about 2.5 to 3 times as long.
 - **Default rPC and mPC are not comparable with 0.1.0.** To reproduce the old set, list its four corruptions in the configuration file. Their results have not changed.
 
 ## 0.1.0 - 2026-12-10

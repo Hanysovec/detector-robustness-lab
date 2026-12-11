@@ -13,6 +13,8 @@ from detector_robustness_lab.corruptions.suite import (
     corrupt,
 )
 
+VARIABLE_PATTERNS = ("motion_blur", "fog")
+
 NOISE_SCRIPT = """
 import numpy as np
 from detector_robustness_lab.corruptions.suite import corrupt
@@ -36,8 +38,10 @@ def test_names_and_severities_are_fixed() -> None:
     assert CORRUPTION_NAMES == (
         "gaussian_noise",
         "gaussian_blur",
+        "motion_blur",
         "brightness",
         "darkness",
+        "low_light",
         "fog",
         "jpeg_compression",
     )
@@ -61,10 +65,24 @@ def test_output_matches_input_format_and_input_is_kept(
     np.testing.assert_array_equal(image, before)
 
 
-@pytest.mark.parametrize("name", [n for n in CORRUPTION_NAMES if n != "fog"])
+@pytest.mark.parametrize("name", [n for n in CORRUPTION_NAMES if n not in VARIABLE_PATTERNS])
 def test_distortion_grows_with_severity(scene: NDArray[np.uint8], name: str) -> None:
     errors = [
         np.mean((corrupt(scene, name, s, seed=0, image_id=1) - scene.astype(np.float64)) ** 2)
+        for s in SEVERITIES
+    ]
+
+    assert errors[0] > 0
+    assert np.all(np.diff(errors) > 0)
+
+
+@pytest.mark.parametrize("name", VARIABLE_PATTERNS)
+def test_distortion_of_variable_patterns_grows_on_average(
+    scene: NDArray[np.uint8], name: str
+) -> None:
+    clean = scene.astype(np.float64)
+    errors = [
+        np.mean([(corrupt(scene, name, s, seed=0, image_id=i) - clean) ** 2 for i in range(200)])
         for s in SEVERITIES
     ]
 

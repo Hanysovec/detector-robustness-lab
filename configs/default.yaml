@@ -4,8 +4,10 @@ manifest: manifests/coco_val2017_n1000_seed0.json
 corruptions:
   - gaussian_noise
   - gaussian_blur
+  - motion_blur
   - brightness
   - darkness
+  - low_light
   - fog
   - jpeg_compression
 severities: [1, 2, 3, 4, 5]

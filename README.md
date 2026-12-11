@@ -2,11 +2,11 @@
 
 Stress-test object detectors against image corruptions and report how much accuracy they keep.
 
-`drlab` corrupts COCO val2017 images with noise, blur, brightness changes, darkness, fog and JPEG compression at five severities, runs a detector on them and writes a JSON result and an HTML report. It is meant for people who work on perception, for example in automotive, and for ML researchers.
+`drlab` corrupts COCO val2017 images with noise, blur, motion blur, brightness changes, darkness, low light, fog and JPEG compression at five severities, runs a detector on them and writes a JSON result and an HTML report. It is meant for people who work on perception, for example in automotive, and for ML researchers.
 
 > **Status:** v0.1.0, the first version. Options and file formats may still change before 1.0. See the [changelog](CHANGELOG.md).
 
-![Robustness report of YOLO26n: rPC 71.6%, mPC 30.6, clean mAP 42.7, and one plot per corruption showing mAP falling with severity](docs/images/report_yolo26n.png)
+![Robustness report of YOLO26n: rPC 69.0%, mPC 29.5, clean mAP 42.7, and one plot per corruption showing mAP falling with severity](docs/images/report_yolo26n.png)
 
 ## Quickstart
 
@@ -16,7 +16,7 @@ You need [uv](https://docs.astral.sh/uv/), about 3 GB of disk space and a clone 
 uv run drlab download-data && uv run drlab run
 ```
 
-This downloads COCO val2017 (about 1.1 GB), evaluates a torchvision Faster R-CNN on 1000 images under 30 corrupted conditions and prints the path of the HTML report. The evaluation takes about 50 minutes on a MacBook Air M5. An interrupted run continues where it stopped.
+This downloads COCO val2017 (about 1.1 GB), evaluates a torchvision Faster R-CNN on 1000 images under 40 corrupted conditions and prints the path of the HTML report. The evaluation takes about 65 minutes on a MacBook Air M5. An interrupted run continues where it stopped.
 
 ## Example results
 
@@ -25,27 +25,29 @@ Measured on the committed subset of 1000 images, on a MacBook Air M5 with MPS:
 | | Faster R-CNN MobileNetV3 | YOLO26n |
 |---|---|---|
 | Clean mAP | 35.5 | **42.7** |
-| mPC, mean mAP on corrupted images | 26.4 | **30.6** |
-| rPC, share of clean mAP kept | **74.3%** | 71.6% |
+| mPC, mean mAP on corrupted images | 25.5 | **29.5** |
+| rPC, share of clean mAP kept | **71.8%** | 69.0% |
 | Kept under Gaussian noise | **47.6%** | 37.4% |
 | Kept under Gaussian blur | 56.8% | **65.8%** |
+| Kept under motion blur | **57.5%** | 48.8% |
 | Kept under brightness | 90.6% | **93.4%** |
 | Kept under darkness | 92.5% | **96.2%** |
+| Kept under low light | 71.6% | **73.4%** |
 | Kept under fog | **90.1%** | 88.4% |
 | Kept under JPEG compression | **68.1%** | 48.5% |
-| Run time | 49 min | 11 min |
+| Run time | about 65 min | about 19 min |
 
-YOLO26n is more accurate on average even on corrupted images, but it loses a larger share of its accuracy, mainly to noise and JPEG compression. Darkness and fog cost both models little. This is why the report always shows rPC together with mPC and the values per corruption. The formulas are in [Robustness score](docs/ROBUSTNESS_SCORE.md).
+YOLO26n is more accurate on average even on corrupted images, but it loses a larger share of its accuracy, mainly to noise, motion blur and JPEG compression. Darkness and fog cost both models little. Low light has the same nominal exposure as darkness but adds sensor noise: at severity 5, YOLO26n keeps 18% of its mAP under low light and 90% under darkness. This is why the report always shows rPC together with mPC and the values per corruption. The formulas are in [Robustness score](docs/ROBUSTNESS_SCORE.md).
 
-**These values are not the COCO mAP of the models.** Small subsets overestimate mAP on average, and rPC a little less. For YOLO26n the same run on all 5000 images took 62 minutes and gave:
+**These values are not the COCO mAP of the models.** Small subsets overestimate mAP on average, and rPC a little less. For YOLO26n the same run on all 5000 images took about 103 minutes and gave:
 
 | YOLO26n | Subset, 1000 images | Full val2017, 5000 images |
 |---|---|---|
 | Clean mAP | 42.7 | 40.7 |
-| mPC | 30.6 | 28.7 |
-| rPC | 71.6% | 70.5% |
+| mPC | 29.5 | 27.7 |
+| rPC | 69.0% | 67.9% |
 
-Values from v0.1.0 are lower because it had only four corruptions. Darkness and fog are milder than the average of those four, so adding them raised rPC without any change in the detectors.
+Run times are the sum of two runs, because the conditions were measured in two steps. rPC and mPC from v0.1.0 are lower because it had only four corruptions, not because the detectors changed.
 
 Use `--full` for values you want to publish. Details are in [D-013](docs/DECISIONS.md) and [D-015](docs/DECISIONS.md).
 
@@ -86,7 +88,8 @@ Another library can be added with an adapter that implements the `Detector` prot
 
 - **The score is not a safety certification.** It describes one detector on one dataset.
 - **The corruptions are synthetic.** Good results do not prove that a detector works in real fog, at night or with a dirty lens.
-- **Darkness is underexposure, not night.** It has no sensor noise, lamps or motion blur. Fog has uniform depth, so distant objects are not hidden more than near ones. See [D-016](docs/DECISIONS.md).
+- **Low light is not a complete night.** It has underexposure and sensor noise, but no lamps, glare, colour cast or in-camera denoising. Motion blur is a separate corruption. See [D-017](docs/DECISIONS.md).
+- **Darkness is underexposure only**, and fog ignores depth, so distant objects are not hidden more than near ones.
 - **Scores are comparable only between runs with the same images, corruptions, severities and seed.** They are not comparable with published COCO-C results.
 - **There is no uncertainty estimate.** Small differences between models may be chance.
 

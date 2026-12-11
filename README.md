@@ -98,7 +98,7 @@ Another library can be added with an adapter that implements the `Detector` prot
 
 - **The score is not a safety certification.** It describes one detector on one dataset.
 - **The corruptions are synthetic.** Good results do not prove that a detector works in real fog, at night or with a dirty lens.
-- **Low light is not a complete night.** It has underexposure and sensor noise, but no lamps, glare, colour cast or in-camera denoising. Motion blur is a separate corruption. See [D-017](docs/DECISIONS.md). On 2051 [real photo pairs](docs/LOW_LIGHT_VALIDATION.md), its noise model was closer to real low light than underexposure alone, but still too mild. Its gain has not been validated.
+- **Low light is not a complete night.** It has underexposure and sensor noise, but no lamps, glare, colour cast or in-camera denoising. Motion blur is a separate corruption. See [D-017](docs/DECISIONS.md). On 2051 [real photo pairs](docs/LOW_LIGHT_VALIDATION.md), its noise model was closer to real low light than underexposure alone, but still too mild. Its gain has not been validated. On [real night photos](docs/REAL_CONDITIONS_VALIDATION.md) from dashboard cameras, both reference detectors keep about 62% to 65% of their daylight mAP, which lies between severities 3 and 5 of `low_light`.
 - **Darkness is underexposure only**, and fog ignores depth, so distant objects are not hidden more than near ones.
 - **Scores are comparable only between runs with the same images, corruptions, severities and seed.** They are not comparable with published COCO-C results.
 - **Intervals cover only the choice of images.** They say nothing about other corruption seeds, datasets or real conditions, and they are too narrow with fewer than 1000 images. See [D-018](docs/DECISIONS.md).

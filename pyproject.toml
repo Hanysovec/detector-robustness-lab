@@ -4,6 +4,8 @@ version = "0.2.0"
 description = "Stress-test object detectors against image corruptions and report their robustness."
 readme = "README.md"
 requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "Jan Solar" }]
 classifiers = [
     "Private :: Do Not Upload",

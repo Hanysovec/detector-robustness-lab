@@ -13,6 +13,7 @@ Four new corruptions, including darkness and low light, and a first comparison w
 - `motion_blur`: ImageNet-C parameters, centred so that objects stay at their annotated boxes.
 - `fog`: ImageNet-C parameters.
 - A validation of the `low_light` noise model on real photo pairs from the LIS dataset. The model is supported but too mild. See [the results](docs/LOW_LIGHT_VALIDATION.md).
+- The project is licensed under Apache-2.0.
 
 ### Changed
 
@@ -25,7 +26,6 @@ Four new corruptions, including darkness and low light, and a first comparison w
 - The noise model of `low_light` is too mild compared with real photos, and its gain has not been validated.
 - The prediction cache does not detect changes in corruption or adapter code. Use `drlab run --fresh` after such changes.
 - Scores have no uncertainty estimate.
-- The project has no license yet.
 
 ## 0.1.0 - 2026-12-10
 

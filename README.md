@@ -97,7 +97,7 @@ Another library can be added with an adapter that implements the `Detector` prot
 
 COCO annotations are licensed under CC BY 4.0. The images belong to their authors, and many of them do not allow commercial use. This repository contains only image IDs, no images, annotations or model weights.
 
-This project has no license yet. Dependencies and their licenses are listed in [DEPENDENCIES.md](docs/DEPENDENCIES.md).
+The code of this project is licensed under [Apache-2.0](LICENSE). The optional Ultralytics dependency is licensed under AGPL-3.0, so expect AGPL-3.0 terms if you distribute or host this project together with it. Dependencies and their licenses are listed in [DEPENDENCIES.md](docs/DEPENDENCIES.md), the reasons for the license in [D-008](docs/DECISIONS.md).
 
 ## Development
 

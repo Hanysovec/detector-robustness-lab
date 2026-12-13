@@ -2,11 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
-## Unreleased
+## 0.4.0 - 2026-12-13
+
+A first check of the synthetic corruptions against real night, rain and snow photos from cars.
 
 ### Added
 
 - A validation on real night, rain and snow photos from BDD100K. Night costs both reference detectors about a third of their mAP, and `low_light` between severities 3 and 5 matches it. See [the results](docs/REAL_CONDITIONS_VALIDATION.md).
+
+### Changed
+
+- The corruptions, the detectors and the evaluation have not changed, so scores are the same as in 0.3.0. The run directory still includes the tool version, so the first run with 0.4.0 evaluates everything again.
+
+### Known limitations
+
+- The same severity of noise is a heavier load on smaller photos. Severities measured on COCO do not carry over directly to photos of another size, such as 1280×720 frames from cars.
+- BDD100K may be used only for education, research and non-commercial purposes. The validation downloads about 6 GB.
 
 ## 0.3.0 - 2026-12-11
 

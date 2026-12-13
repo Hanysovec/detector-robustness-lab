@@ -10,10 +10,11 @@ def _grey(height: int, width: int, level: int = 128) -> NDArray[np.uint8]:
     return np.full((height, width, 3), level, dtype=np.uint8)
 
 
-def _halve(image: NDArray[np.floating]) -> NDArray[np.float64]:
+def _halve(image: NDArray[np.generic]) -> NDArray[np.float64]:
     height, width = image.shape[0] // 2, image.shape[1] // 2
     blocks = image[: 2 * height, : 2 * width].reshape(height, 2, width, 2, -1)
-    return blocks.mean(axis=(1, 3), dtype=np.float64)
+    halved: NDArray[np.float64] = blocks.astype(np.float64).mean(axis=(1, 3))
+    return halved
 
 
 @pytest.mark.parametrize(

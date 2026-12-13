@@ -2,7 +2,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.ndimage import gaussian_filter
 
-from detector_robustness_lab.corruptions.pixels import to_uint8
+from detector_robustness_lab.corruptions.pixels import size_scale, to_uint8
 
 GAUSSIAN_BLUR_SIGMA = (1, 2, 3, 4, 6)
 MOTION_BLUR_RADIUS_AND_SIGMA = ((10, 3), (15, 5), (15, 8), (15, 12), (20, 15))
@@ -14,7 +14,7 @@ def gaussian_blur(
 ) -> NDArray[np.uint8]:
     levels: NDArray[np.float32] = gaussian_filter(
         image,
-        sigma=GAUSSIAN_BLUR_SIGMA[severity - 1],
+        sigma=GAUSSIAN_BLUR_SIGMA[severity - 1] * size_scale(image),
         axes=(0, 1),
         output=np.float32,
         mode="nearest",
@@ -26,7 +26,9 @@ def gaussian_blur(
 def motion_blur(
     image: NDArray[np.uint8], severity: int, rng: np.random.Generator
 ) -> NDArray[np.uint8]:
-    radius, sigma = MOTION_BLUR_RADIUS_AND_SIGMA[severity - 1]
+    scale = size_scale(image)
+    radius = round(MOTION_BLUR_RADIUS_AND_SIGMA[severity - 1][0] * scale)
+    sigma = MOTION_BLUR_RADIUS_AND_SIGMA[severity - 1][1] * scale
     angle = np.deg2rad(rng.uniform(-MOTION_BLUR_MAX_ANGLE, MOTION_BLUR_MAX_ANGLE))
     distances = np.arange(2 * radius + 1)
     weights = np.exp(-(distances**2) / (2 * sigma**2))

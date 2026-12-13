@@ -2,10 +2,15 @@ import numpy as np
 from numpy.typing import NDArray
 
 MAX_LEVEL = 255
+REFERENCE_SIDE = 640
 
 
 def to_uint8(levels: NDArray[np.float32]) -> NDArray[np.uint8]:
     return np.rint(np.clip(levels, 0, MAX_LEVEL)).astype(np.uint8)
+
+
+def size_scale(image: NDArray[np.uint8]) -> float:
+    return max(1.0, max(int(image.shape[0]), int(image.shape[1])) / REFERENCE_SIDE)
 
 
 def srgb_decode(encoded: NDArray[np.floating]) -> NDArray[np.float64]:

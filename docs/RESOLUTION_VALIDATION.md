@@ -51,3 +51,69 @@ Boxes detected on `reduced` are multiplied by 2 before evaluation. The share kep
 
 - The constants of all corruptions, the reference size and the seed.
 - COCO images and the reduced LIS photos have a longer side of at most 640 pixels. Their corruptions and every published score stay the same.
+
+## Results
+
+Measured with version 0.4.0 plus the change of D-020, on a MacBook Air M5.
+
+### 1. Pixels
+
+Median ratio `change(a) / change(b)` on 100 photos. **Criterion 1 holds:** all values at severities 1 to 3 lie between 0.9 and 1.1.
+
+| Corruption | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| `gaussian_noise` | 0.97 | 0.96 | 0.93 | 0.89 | 0.83 |
+| `low_light` | 1.02 | 1.00 | 0.97 | 0.95 | 0.93 |
+| `gaussian_blur` | 1.01 | 1.00 | 1.00 | 1.00 | 1.00 |
+| `motion_blur` | 0.91 | 0.98 | 0.98 | 0.99 | 1.01 |
+
+- The noise of `gaussian_noise` is clipped more often at black and white when it is added at full size, so at severities 4 and 5 the full photo changes by 11% and 17% less. The same holds for `low_light` to a smaller degree.
+- `motion_blur` at severity 1 is closest to the limit. Its radius of 10 pixels becomes 20, and the rounding of the shifts to whole pixels differs between the two sizes.
+
+### 2. `yolo26n`, full size against reduced
+
+Share of the clean mAP kept under `low_light`, 1764 photos. **Criterion 2 holds:** all five differences lie within ±3 points.
+
+| Severity | Full | Reduced | Full minus reduced |
+|---|---|---|---|
+| 1 | 99.6% | 99.6% | 0.0 [−0.7, +0.8] |
+| 2 | 94.3% | 94.4% | −0.1 [−1.1, +1.0] |
+| 3 | 78.9% | 79.0% | −0.1 [−1.6, +1.3] |
+| 4 | 47.8% | 46.3% | +1.5 [0.0, +2.8] |
+| 5 | 8.7% | 8.2% | +0.6 [−0.2, +1.5] |
+
+### 3. Both detectors and real night
+
+Share of the daylight mAP kept, with the values of the earlier validation before D-020:
+
+| | `yolo26n` | before | Faster R-CNN | before | Difference | before |
+|---|---|---|---|---|---|---|
+| `low_light` 1 | 99.6% | 100.3% | 94.4% | 96.1% | +5.2 [+3.4, +7.3] | +4.2 |
+| `low_light` 2 | 94.3% | 98.3% | 84.4% | 92.3% | +9.9 [+7.5, +12.7] | +6.1 |
+| `low_light` 3 | 78.9% | 90.1% | 63.2% | 78.7% | +15.7 [+13.0, +19.0] | +11.4 |
+| `low_light` 4 | 47.8% | 69.0% | 30.1% | 51.6% | +17.7 [+15.5, +20.4] | +17.3 |
+| `low_light` 5 | 8.7% | 32.7% | 3.4% | 15.8% | +5.3 [+3.7, +6.2] | +16.8 |
+| Real night | 64.7% | | 61.5% | | +3.1 [−1.7, +8.3] | |
+
+- **Real night now lies between severities 3 and 4 for both detectors.** Before, it was between 4 and 5 for `yolo26n`.
+- **The size does not explain the gap between the detectors.** The difference grew at severities 1 to 3 and only shrank at severity 5, where both detectors keep almost nothing. `low_light` still favours `yolo26n` far more on these photos than real night does, or `low_light` on COCO, where the mean difference is 1.9 points. The hypothesis of the earlier validation, that the input size of the detector explains part of the gap, is not supported.
+- Faster R-CNN enlarges these photos to about 1333 x 750 pixels before detecting, so it sees finer noise than `yolo26n`. Why that costs it more is not tested here.
+
+## Limits
+
+- **One dataset with one size.** Only the factor 2 was tested. Factors that are not whole numbers are covered by the unit tests only.
+- **Averaging of pixels.** The reference reduction averages 2 x 2 pixels. `yolo26n` uses its own reduction, and a camera has its own processing.
+- **Check 2 uses one detector.** A detector that works at full size is not expected to see the same input in both variants.
+- **JPEG compression and fog** were not changed and not tested.
+
+## Reproduce
+
+The run needs the BDD100K archives of the [validation on real driving conditions](REAL_CONDITIONS_VALIDATION.md) and reuses its clean predictions, if they exist. It took 2 minutes for the pixels, about 29 minutes for `yolo26n` and 31 minutes for Faster R-CNN on a MacBook Air M5, with at most 2.5 GB of memory.
+
+```bash
+uv run python -m detector_robustness_lab.validation.resolution pixels
+uv run --extra ultralytics python -m detector_robustness_lab.validation.resolution detectors --detector ultralytics:yolo26n
+uv run python -m detector_robustness_lab.validation.resolution detectors --detector torchvision:fasterrcnn_mobilenet_v3_large_fpn
+```
+
+Results are written to `results/bdd100k_resolution/`.

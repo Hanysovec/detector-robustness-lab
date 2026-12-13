@@ -368,7 +368,7 @@ With 1000 images, an interval named the wrong detector in at most 0.5% of the su
 
 ## D-020: Severities are defined at a longer side of 640 pixels
 
-**Date:** 2026-12-13. **Status:** proposed.
+**Date:** 2026-12-13. **Status:** accepted, implemented.
 
 Noise and blur were defined per pixel. A photo with more pixels across shows the same scene with smaller pixels, so the same severity was a lighter load on it. On 1280 x 720 photos from BDD100K, Faster R-CNN kept 66% of its mAP at severity 3 of `low_light` when the noise was added after reducing the photo to 640 x 360, but 82% when it was added before. See [the validation on real driving conditions](REAL_CONDITIONS_VALIDATION.md).
 
@@ -393,4 +393,6 @@ With these factors, averaging `s x s` pixels gives the noise of the photo at 640
 | Reduce the photo to 640, corrupt it and enlarge it again | Loses detail, which is a blur of its own |
 | Corrupt at the input size of the detector | Depends on the detector, and the core must not |
 
-**Limits:** JPEG blocks stay at 8 pixels. The reduction of a camera or of a detector is not an exact average of pixels. See [the validation](RESOLUTION_VALIDATION.md).
+**Result:** on 1764 BDD100K photos, the change of the image after the reduction stays within 10% of the reference for all four corruptions at severities 1 to 3. `yolo26n` keeps the same share of its mAP under `low_light` at full size as on the reduced photos, within 1.5 points. Real night now lies between severities 3 and 4 for both reference detectors. The larger advantage of `yolo26n` under `low_light` on these photos remains and is not explained by the size. See [the validation](RESOLUTION_VALIDATION.md).
+
+**Limits:** JPEG blocks stay at 8 pixels. The reduction of a camera or of a detector is not an exact average of pixels. Only a factor of 2 was tested on real photos.

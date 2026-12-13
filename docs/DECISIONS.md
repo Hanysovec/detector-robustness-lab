@@ -365,3 +365,32 @@ With 1000 images, an interval named the wrong detector in at most 0.5% of the su
 - One comparison shows 11 intervals without a correction for multiple tests. A single clear result close to 0 can be chance.
 - "Unclear" does not mean that the detectors are equal. Fog at severity 3 differs by 1.9 points on the full set, but only 34% of the subsets with 1000 images showed it clearly.
 - The interval describes the choice of images only, as in D-018.
+
+## D-020: Severities are defined at a longer side of 640 pixels
+
+**Date:** 2026-12-13. **Status:** proposed.
+
+Noise and blur were defined per pixel. A photo with more pixels across shows the same scene with smaller pixels, so the same severity was a lighter load on it. On 1280 x 720 photos from BDD100K, Faster R-CNN kept 66% of its mAP at severity 3 of `low_light` when the noise was added after reducing the photo to 640 x 360, but 82% when it was added before. See [the validation on real driving conditions](REAL_CONDITIONS_VALIDATION.md).
+
+Every severity is now defined for a photo whose longer side is 640 pixels, the size of COCO images. For a larger photo, `s` is its longer side divided by 640. For a photo of 640 pixels or less, `s` is 1.
+
+| Corruption | Change for `s > 1` |
+|---|---|
+| `gaussian_noise` | Standard deviation multiplied by `s` |
+| `low_light` | Electrons from white divided by `s²`, read noise divided by `s` |
+| `gaussian_blur` | Sigma multiplied by `s` |
+| `motion_blur` | Radius and sigma multiplied by `s`, radius rounded |
+| `brightness`, `darkness` | None, they change every pixel on its own |
+| `fog` | None, its pattern already follows the size of the photo |
+| `jpeg_compression` | None, its 8 x 8 blocks are fixed by the format |
+
+With these factors, averaging `s x s` pixels gives the noise of the photo at 640 pixels, before clipping. A blur of sigma `s·σ` followed by the reduction is close to the reduction followed by a blur of sigma `σ`.
+
+**Why 640 and why only larger photos.** All 5000 images of val2017 have a longer side of at most 640 pixels, and 4097 have exactly 640. Every published COCO score therefore stays the same. Enlarging a smaller photo does not add independent pixels, so smaller photos are not scaled.
+
+| Alternative | Reason against it |
+|---|---|
+| Reduce the photo to 640, corrupt it and enlarge it again | Loses detail, which is a blur of its own |
+| Corrupt at the input size of the detector | Depends on the detector, and the core must not |
+
+**Limits:** JPEG blocks stay at 8 pixels. The reduction of a camera or of a detector is not an exact average of pixels. See [the validation](RESOLUTION_VALIDATION.md).

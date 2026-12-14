@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
+## Unreleased
+
+### Changed
+
+- Noise and blur are defined for a photo whose longer side is 640 pixels, and scaled for larger photos, so that a severity is the same load at any size. COCO images are at most 640 pixels across, so their results do not change. See [D-020](docs/DECISIONS.md) and [the validation](docs/RESOLUTION_VALIDATION.md).
+
 ## 0.4.0 - 2026-12-13
 
 A first check of the synthetic corruptions against real night, rain and snow photos from cars.

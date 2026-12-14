@@ -117,6 +117,7 @@ Differences are `yolo26n` minus Faster R-CNN, in percentage points.
 | `low_light`, Faster R-CNN | 96.1% | 92.3% | 78.7% | 51.6% | 15.8% |
 | Difference under `low_light` | +4.2 | +6.1 | +11.4 | +17.3 | +16.8 |
 
+- The synthetic values in this section were measured before [D-020](DECISIONS.md), which makes noise and blur stronger on photos larger than 640 pixels. See [the new values](RESOLUTION_VALIDATION.md).
 - **Real night lies between severities 3 and 4 of `low_light`** for Faster R-CNN and between 4 and 5 for `yolo26n`. `darkness` keeps more than real night even at severity 5, so underexposure alone is too mild here as well.
 - **On these photos `low_light` favours `yolo26n` by 4 to 17 points**, while real night favours it by 3 points with an unclear sign, and `low_light` on COCO by 1.9 points.
 

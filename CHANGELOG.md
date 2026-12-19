@@ -2,11 +2,21 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
-## Unreleased
+## 0.5.0 - 2026-12-19
+
+Severities that mean the same load at any image size.
 
 ### Changed
 
 - Noise and blur are defined for a photo whose longer side is 640 pixels, and scaled for larger photos, so that a severity is the same load at any size. COCO images are at most 640 pixels across, so their results do not change. See [D-020](docs/DECISIONS.md) and [the validation](docs/RESOLUTION_VALIDATION.md).
+- On the 1280 x 720 photos of BDD100K, `gaussian_noise`, `low_light`, `gaussian_blur` and `motion_blur` are now stronger. Real night lies between severities 3 and 4 of `low_light` for both reference detectors.
+- The run directory includes the tool version, so the first run with 0.5.0 evaluates everything again.
+
+### Known limitations
+
+- JPEG compression still works on blocks of 8 pixels, so its severity depends on the image size.
+- The scaling was tested on real photos for a factor of 2 only.
+- `low_light` favours `yolo26n` more on BDD100K photos than on COCO or on real night, and the image size does not explain it.
 
 ## 0.4.0 - 2026-12-13
 

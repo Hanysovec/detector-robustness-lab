@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
+## Unreleased
+
+### Added
+
+- The `ultralytics` adapter supports the transformer detector RT-DETR as `ultralytics:rtdetr-l` and `ultralytics:rtdetr-x`.
+
 ## 0.5.0 - 2026-12-19
 
 Severities that mean the same load at any image size.

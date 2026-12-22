@@ -27,6 +27,8 @@ The adapter changes four Ultralytics defaults:
 - **The confidence threshold is 0.001**, the Ultralytics validation default. The prediction default of 0.25 would lower mAP.
 - **One box can carry several classes** (`multi_label=True`), as in Ultralytics validation. On all 5000 images this raised the mAP of `yolo26n` from 40.17 to 40.72, against a published 40.9. It overrides an internal method, so an Ultralytics update can break it.
 
+**RT-DETR** (`rtdetr-l`, `rtdetr-x`) keeps the Ultralytics predictor unchanged, except for the confidence threshold. It selects the 300 best pairs of box and class itself and needs no NMS, and its output has a different format. Ultralytics stretches every image to 640 x 640 pixels for it, while YOLO models keep the proportions.
+
 Loading a custom `.pt` file can execute code stored in it, so only trusted files should be used.
 
 Keeping it optional does not remove the AGPL obligations for someone who installs the extra and distributes or hosts the combination. See D-008.
@@ -168,7 +170,7 @@ Batch size 1 keeps results independent of image order. The adapter interface sti
 **Date:** 2026-12-10. **Status:** accepted, implemented.
 
 - **torchvision:** read from the metadata of the weights.
-- **Ultralytics:** a table in the adapter, copied from the Ultralytics README on 2026-12-09. It uses the values for regular NMS, because that is what YOLO26 runs by default. The README lists slightly lower values for the end-to-end mode.
+- **Ultralytics:** a table in the adapter, copied from the Ultralytics README on 2026-12-09. It uses the values for regular NMS, because that is what YOLO26 runs by default. The README lists slightly lower values for the end-to-end mode. The RT-DETR values were copied from the [Ultralytics documentation](https://docs.ultralytics.com/models/rtdetr/) on 2026-12-22.
 - **Other weights:** no published value, so no comparison is made.
 
 ## D-013: The baseline tolerance depends on the number of images
@@ -181,14 +183,15 @@ Batch size 1 keeps results independent of image order. The adapter interface sti
 
 That is 0.5 points on all 5000 images and 4.7 points on 1000.
 
-**Full set.** Both reference models are within the tolerance on MPS:
+**Full set.** All three tested models are within the tolerance on MPS:
 
 | Model | Measured | Published |
 |---|---|---|
 | `fasterrcnn_mobilenet_v3_large_fpn` | 32.77 | 32.8 |
 | `yolo26n` | 40.72 | 40.9 |
+| `rtdetr-l` | 52.78 | 53.0 |
 
-**Subsets.** The sampling term was fitted to the two models above, evaluated on subsets from 60 seeds. These runs used `yolo26n` before the `multi_label` change. Values are the larger of the two models, in mAP points relative to the full set:
+**Subsets.** The sampling term was fitted to the first two models above, evaluated on subsets from 60 seeds. These runs used `yolo26n` before the `multi_label` change. Values are the larger of the two models, in mAP points relative to the full set:
 
 | Images | Mean deviation | Standard deviation | Largest deviation |
 |---|---|---|---|

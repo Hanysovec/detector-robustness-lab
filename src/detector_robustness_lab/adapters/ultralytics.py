@@ -23,6 +23,8 @@ PUBLISHED_MAP = {
     "yolo26m": 0.531,
     "yolo26l": 0.550,
     "yolo26x": 0.575,
+    "rtdetr-l": 0.530,
+    "rtdetr-x": 0.548,
 }
 
 
@@ -107,6 +109,8 @@ def load(model_name: str, device: str, weights_dir: Path) -> UltralyticsDetector
         library_version=f"ultralytics {ultralytics.__version__}, torch {torch.__version__}",
         published_map=PUBLISHED_MAP.get(model_name),
     )
+    if isinstance(model, ultralytics.RTDETR):
+        return UltralyticsDetector(model, info)
     predictor = type(
         "ValidationPredictor", (DetectionPredictor,), {"postprocess": _validation_postprocess}
     )

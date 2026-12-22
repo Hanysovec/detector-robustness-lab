@@ -86,7 +86,7 @@ uv run drlab compare results/<detector A>/result.json results/<detector B>/resul
 Detectors are named `<adapter>:<model>`.
 
 - **`torchvision:<model>`** is installed by default and supports the torchvision detectors trained on all COCO classes, for example `torchvision:fasterrcnn_resnet50_fpn_v2`.
-- **`ultralytics:<model>`** supports YOLO models and needs an optional dependency licensed under **AGPL-3.0**. Check whether that license suits your use. The adapter turns off Ultralytics usage statistics.
+- **`ultralytics:<model>`** supports YOLO models and the transformer RT-DETR (`rtdetr-l`, `rtdetr-x`), and needs an optional dependency licensed under **AGPL-3.0**. Check whether that license suits your use. The adapter turns off Ultralytics usage statistics.
 
 ```bash
 uv run --extra ultralytics drlab run --detector ultralytics:yolo26n

@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor 
 ### Added
 
 - The `ultralytics` adapter supports the transformer detector RT-DETR as `ultralytics:rtdetr-l` and `ultralytics:rtdetr-x`.
+- A [comparison of six detectors](docs/DETECTOR_COMPARISON.md) on 1000 COCO images, with expectations written down before the results.
 
 ## 0.5.0 - 2026-12-19
 

@@ -52,6 +52,8 @@ The brackets contain 95% intervals. They are corrected for the overestimate, so 
 
 Run times are the sum of two runs, because the conditions were measured in two steps. The intervals were computed later from the same predictions and are not included in the times. rPC and mPC from v0.1.0 are lower because it had only four corruptions, not because the detectors changed.
 
+The same run with four more detectors is in the [comparison of six detectors](docs/DETECTOR_COMPARISON.md). RT-DETR-L keeps the largest share, 80.5%. A larger model kept more than a smaller one for YOLO26, but less for Faster R-CNN.
+
 Use `--full` for values you want to publish. Details are in [D-013](docs/DECISIONS.md) and [D-015](docs/DECISIONS.md).
 
 ## Commands

@@ -2,12 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change options and file formats.
 
-## Unreleased
+## 0.6.0 - 2026-12-24
+
+A transformer detector and a comparison of six detectors.
 
 ### Added
 
 - The `ultralytics` adapter supports the transformer detector RT-DETR as `ultralytics:rtdetr-l` and `ultralytics:rtdetr-x`.
-- A [comparison of six detectors](docs/DETECTOR_COMPARISON.md) on 1000 COCO images, with expectations written down before the results.
+- A [comparison of six detectors](docs/DETECTOR_COMPARISON.md) on 1000 COCO images, with expectations written down before the results. RT-DETR-L keeps the largest share of its mAP, 80.5%. A larger model kept more than a smaller one for YOLO26, but less for Faster R-CNN.
+
+### Changed
+
+- The run directory includes the tool version, so the first run with 0.6.0 evaluates everything again. The corruptions did not change, so results of 0.5.0 stay comparable.
+
+### Known limitations
+
+- The baseline of `rtdetr-l` was checked on all 5000 images and is 0.2 points below the published mAP. `rtdetr-x` has not been run.
+- The comparison does not show why the detectors differ, because size, architecture and training change together.
+- torchvision detectors drop detections with a score below 0.05, Ultralytics detectors below 0.001. How this affects comparisons between the two libraries was not tested.
 
 ## 0.5.0 - 2026-12-19
 
